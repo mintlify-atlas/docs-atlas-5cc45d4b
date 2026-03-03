@@ -1,0 +1,174 @@
+---
+title: System Requirements
+description: Prerequisites and system requirements for self-hosting ClassroomIO
+---
+
+## Prerequisites
+
+Before setting up ClassroomIO, ensure you have the following tools installed:
+
+### Required Software
+
+<AccordionGroup>
+  <Accordion title="Node.js" icon="node-js">
+    **Version Required**: 20.19.3 or higher (Node.js >=22.x recommended)
+    
+    ClassroomIO uses Node.js for both the dashboard and API service. The exact version is specified in `package.json` engines.
+    
+    [Download Node.js](https://nodejs.org/)
+  </Accordion>
+
+  <Accordion title="Package Manager" icon="box">
+    **Recommended**: pnpm (latest version)
+    
+    ClassroomIO uses pnpm for dependency management in its monorepo structure. While npm and yarn are supported, pnpm is recommended for best compatibility.
+    
+    ```bash
+    npm install -g pnpm
+    ```
+    
+    [pnpm Installation Guide](https://pnpm.io/installation)
+  </Accordion>
+
+  <Accordion title="Docker" icon="docker">
+    **Required for**: Local Supabase development
+    
+    Docker is needed to run Supabase locally during development. For production, you can use a managed Supabase instance instead.
+    
+    [Install Docker](https://docs.docker.com/engine/install/)
+  </Accordion>
+
+  <Accordion title="Supabase CLI" icon="database">
+    **Required for**: Local database setup and migrations
+    
+    The Supabase CLI manages your local database, runs migrations, and provides development tools.
+    
+    ```bash
+    npm install -g supabase
+    ```
+    
+    [Supabase CLI Documentation](https://github.com/supabase/cli)
+  </Accordion>
+
+  <Accordion title="Git" icon="git">
+    **Required for**: Cloning the repository
+    
+    You'll need Git to clone the ClassroomIO repository and manage version control.
+    
+    [Install Git](https://git-scm.com/downloads)
+  </Accordion>
+</AccordionGroup>
+
+### Optional Tools
+
+- **nvm** (Node Version Manager): Helps manage multiple Node.js versions. [Install nvm](https://github.com/nvm-sh/nvm)
+- **Turbo**: Installed automatically as a dependency for monorepo builds
+
+## System Requirements
+
+### Development Environment
+
+- **RAM**: Minimum 4GB, 8GB+ recommended
+- **Storage**: At least 5GB free space for dependencies and build artifacts
+- **OS**: Linux, macOS, or Windows (with WSL2 recommended)
+
+### Production Environment
+
+<Tabs>
+  <Tab title="Dashboard">
+    - **CPU**: 2+ cores recommended
+    - **RAM**: 2GB minimum, 4GB+ recommended
+    - **Port**: 3082 (default)
+    - **Node.js**: 20.19.3 or compatible
+  </Tab>
+  
+  <Tab title="API Service">
+    - **CPU**: 2+ cores (handles video/PDF processing)
+    - **RAM**: 2GB minimum, 4GB+ recommended for media processing
+    - **Port**: 3081 (default)
+    - **Storage**: Adequate space for temporary file processing
+  </Tab>
+</Tabs>
+
+## Required Services
+
+ClassroomIO depends on several external services:
+
+### Database & Authentication
+
+<Card title="Supabase" icon="database">
+  **Required**: Yes
+  
+  Supabase provides PostgreSQL database and authentication services.
+  
+  **Options**:
+  - Local development: Supabase CLI with Docker
+  - Production: [Supabase Cloud](https://supabase.com) (recommended) or self-hosted Supabase
+  
+  **Required Environment Variables**:
+  - `PUBLIC_SUPABASE_URL`
+  - `PUBLIC_SUPABASE_ANON_KEY`
+  - `PRIVATE_SUPABASE_SERVICE_ROLE`
+</Card>
+
+### Optional Services
+
+These services enhance functionality but aren't required for basic operation:
+
+<CardGroup cols={2}>
+  <Card title="OpenAI" icon="brain">
+    **For**: AI-powered course creation, lesson outlines, and assignment generation
+    
+    **Environment Variable**: `OPENAI_API_KEY`
+  </Card>
+  
+  <Card title="Cloudflare R2" icon="cloud">
+    **For**: Video upload and storage
+    
+    **Environment Variables**:
+    - `CLOUDFLARE_ACCESS_KEY`
+    - `CLOUDFLARE_SECRET_ACCESS_KEY`
+    - `CLOUDFLARE_ACCOUNT_ID`
+    - `CLOUDFLARE_BUCKET_DOMAIN`
+  </Card>
+  
+  <Card title="SMTP Server" icon="envelope">
+    **For**: Email notifications
+    
+    **Environment Variables**:
+    - `SMTP_HOST`
+    - `SMTP_USER`
+    - `SMTP_PASSWORD`
+    - `SMTP_PORT`
+  </Card>
+  
+  <Card title="Unsplash" icon="image">
+    **For**: Course cover images
+    
+    **Environment Variable**: `UNSPLASH_API_KEY`
+  </Card>
+</CardGroup>
+
+## Network Requirements
+
+### Ports
+
+Ensure the following ports are available:
+
+| Service | Port | Purpose |
+|---------|------|----------|
+| Dashboard (dev) | 5173 | Development server |
+| Dashboard (prod) | 3082 | Production server |
+| API (dev) | 3002 | Development server |
+| API (prod) | 3081 | Production server |
+| Supabase API | 54321 | Local Supabase (dev only) |
+| Supabase Studio | 54323 | Database admin UI (dev only) |
+| PostgreSQL | 54322 | Local database (dev only) |
+| Inbucket | 54324 | Email testing (dev only) |
+
+### Firewall Configuration
+
+For production deployments:
+- Allow inbound traffic on ports 3081 and 3082
+- Configure HTTPS/SSL termination (recommended)
+- Set up proper CORS policies if API and dashboard are on different domains

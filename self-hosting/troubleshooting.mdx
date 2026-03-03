@@ -1,0 +1,952 @@
+---
+title: Troubleshooting
+description: Common issues and solutions for self-hosted ClassroomIO installations
+---
+
+## Overview
+
+This guide helps you diagnose and resolve common issues with your self-hosted ClassroomIO installation. Issues are organized by category for easy navigation.
+
+## Quick Diagnostics
+
+Run these commands to get system status:
+
+```bash
+# Check Docker container status
+docker-compose ps
+
+# View recent logs
+docker-compose logs --tail=50
+
+# Check resource usage
+docker stats --no-stream
+
+# Verify network connectivity
+docker-compose exec dashboard ping -c 3 api
+
+# Test database connection
+psql -h localhost -U postgres -d classroomio -c "SELECT version();"
+```
+
+## Installation Issues
+
+<AccordionGroup>
+  <Accordion title="Docker container won't start">
+    **Symptoms**: Container exits immediately or fails to start
+
+    **Diagnostic steps**:
+    ```bash
+    # Check container logs
+    docker-compose logs dashboard
+    docker-compose logs api
+    
+    # Verify port availability
+    netstat -tuln | grep -E '3081|3082'
+    
+    # Check Docker daemon
+    systemctl status docker
+    ```
+
+    **Solutions**:
+
+    1. **Port already in use**:
+    ```bash
+    # Find process using port
+    lsof -i :3082
+    
+    # Kill process or change port in docker-compose.yaml
+    ports:
+      - "3083:3082"  # Use different host port
+    ```
+
+    2. **Missing environment variables**:
+    ```bash
+    # Verify .env file exists
+    ls -la .env
+    
+    # Check required variables
+    grep -E 'PUBLIC_SUPABASE_URL|PUBLIC_SUPABASE_ANON_KEY' .env
+    
+    # Validate docker-compose config
+    docker-compose config
+    ```
+
+    3. **Insufficient resources**:
+    ```bash
+    # Check available memory
+    free -h
+    
+    # Check disk space
+    df -h
+    
+    # Increase Docker resources in Docker Desktop settings
+    ```
+
+    4. **Image pull failures**:
+    ```bash
+    # Pull images manually
+    docker pull classroomio/api:latest
+    docker pull classroomio/dashboard:latest
+    
+    # Check Docker Hub status
+    curl -I https://hub.docker.com
+    ```
+  </Accordion>
+
+  <Accordion title="Node.js version mismatch">
+    **Symptoms**: Build fails with Node.js compatibility errors
+
+    **Required version**: Node.js v20.19.3 or higher
+
+    **Solutions**:
+    ```bash
+    # Check current version
+    node --version
+    
+    # Install correct version using nvm
+    nvm install 20.19.3
+    nvm use 20.19.3
+    nvm alias default 20.19.3
+    
+    # Or using n
+    npm install -g n
+    n 20.19.3
+    
+    # Verify installation
+    node --version
+    npm --version
+    ```
+  </Accordion>
+
+  <Accordion title="pnpm installation issues">
+    **Symptoms**: Package installation fails or pnpm not found
+
+    **Solutions**:
+    ```bash
+    # Install pnpm globally
+    npm install -g pnpm
+    
+    # Or use corepack (Node.js 16.13+)
+    corepack enable
+    corepack prepare pnpm@latest --activate
+    
+    # Clear pnpm cache
+    pnpm store prune
+    
+    # Reinstall dependencies
+    rm -rf node_modules
+    pnpm install
+    ```
+  </Accordion>
+
+  <Accordion title="Supabase CLI connection errors">
+    **Symptoms**: Cannot connect to Supabase project
+
+    **Solutions**:
+    ```bash
+    # Verify Supabase CLI installation
+    supabase --version
+    
+    # Login to Supabase
+    supabase login
+    
+    # Link to project
+    supabase link --project-ref YOUR_PROJECT_ID
+    
+    # Test connection
+    supabase projects list
+    
+    # Check local Supabase status
+    supabase status
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Database Issues
+
+<AccordionGroup>
+  <Accordion title="Database connection failures">
+    **Symptoms**: "Could not connect to database" or timeout errors
+
+    **Diagnostic steps**:
+    ```bash
+    # Test database connectivity
+    psql -h YOUR_HOST -U YOUR_USER -d classroomio -c "SELECT 1;"
+    
+    # Check Supabase environment variables
+    echo $PUBLIC_SUPABASE_URL
+    echo $PUBLIC_SUPABASE_ANON_KEY
+    
+    # Verify database is running (local Supabase)
+    supabase status
+    
+    # Check PostgreSQL logs
+    docker-compose logs db  # if using local postgres
+    ```
+
+    **Solutions**:
+
+    1. **Invalid credentials**:
+    ```bash
+    # Verify Supabase project settings
+    # Go to: https://app.supabase.com/project/YOUR_PROJECT/settings/api
+    
+    # Update .env with correct values
+    PUBLIC_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
+    PUBLIC_SUPABASE_ANON_KEY=your_anon_key_here
+    PRIVATE_SUPABASE_SERVICE_ROLE=your_service_role_key_here
+    
+    # Restart services
+    docker-compose restart
+    ```
+
+    2. **Network connectivity**:
+    ```bash
+    # Test DNS resolution
+    nslookup YOUR_PROJECT.supabase.co
+    
+    # Test connection
+    telnet YOUR_PROJECT.supabase.co 5432
+    
+    # Check firewall rules
+    sudo ufw status
+    sudo iptables -L
+    ```
+
+    3. **Connection pool exhausted**:
+    ```bash
+    # Check active connections
+    psql -h YOUR_HOST -U postgres -d classroomio -c "
+      SELECT count(*) FROM pg_stat_activity;
+    "
+    
+    # Kill idle connections
+    psql -h YOUR_HOST -U postgres -d classroomio -c "
+      SELECT pg_terminate_backend(pid) 
+      FROM pg_stat_activity 
+      WHERE state = 'idle' AND state_change < NOW() - INTERVAL '10 minutes';
+    "
+    ```
+  </Accordion>
+
+  <Accordion title="Migration failures">
+    **Symptoms**: Database schema out of sync, migration errors
+
+    **Diagnostic steps**:
+    ```bash
+    # Check migration status
+    supabase migration list
+    
+    # View pending migrations
+    supabase db diff
+    
+    # Check migration history
+    psql -h localhost -U postgres -d classroomio -c "
+      SELECT * FROM supabase_migrations.schema_migrations 
+      ORDER BY version DESC LIMIT 10;
+    "
+    ```
+
+    **Solutions**:
+
+    1. **Failed migration**:
+    ```bash
+    # View migration error details
+    supabase db push --dry-run
+    
+    # Repair failed migration
+    supabase migration repair --status reverted
+    
+    # Reapply migrations
+    supabase db push --include-all
+    ```
+
+    2. **Conflicting migrations**:
+    ```bash
+    # Backup database first
+    pg_dump -h localhost -U postgres classroomio > backup.sql
+    
+    # Reset migrations (DESTRUCTIVE)
+    supabase db reset
+    
+    # Or manually fix conflicts
+    psql -h localhost -U postgres -d classroomio < migrations/fix_conflict.sql
+    ```
+
+    3. **Missing migrations**:
+    ```bash
+    # Pull latest migrations from repository
+    git pull origin main
+    
+    # Apply all migrations
+    supabase db push --include-all
+    
+    # Verify schema
+    supabase db diff
+    ```
+  </Accordion>
+
+  <Accordion title="Slow query performance">
+    **Symptoms**: Pages load slowly, database timeouts
+
+    **Diagnostic steps**:
+    ```bash
+    # Enable query logging
+    psql -h localhost -U postgres -d classroomio -c "
+      ALTER SYSTEM SET log_min_duration_statement = 1000;  -- Log queries > 1s
+    "
+    
+    # View slow queries
+    psql -h localhost -U postgres -d classroomio -c "
+      SELECT query, calls, total_time, mean_time 
+      FROM pg_stat_statements 
+      ORDER BY mean_time DESC 
+      LIMIT 10;
+    "
+    
+    # Check table sizes
+    psql -h localhost -U postgres -d classroomio -c "
+      SELECT schemaname, tablename, 
+             pg_size_pretty(pg_total_relation_size(schemaname||'.'||tablename)) AS size,
+             pg_size_pretty(pg_indexes_size(schemaname||'.'||tablename)) AS index_size
+      FROM pg_tables 
+      WHERE schemaname = 'public'
+      ORDER BY pg_total_relation_size(schemaname||'.'||tablename) DESC;
+    "
+    ```
+
+    **Solutions**:
+
+    1. **Missing indexes**:
+    ```sql
+    -- Analyze query plans
+    EXPLAIN ANALYZE SELECT * FROM course WHERE organization_id = 'xxx';
+    
+    -- Add indexes as needed
+    CREATE INDEX idx_course_organization_id ON course(organization_id);
+    CREATE INDEX idx_lesson_course_id ON lesson(course_id);
+    ```
+
+    2. **Database vacuum**:
+    ```bash
+    # Run vacuum analyze
+    psql -h localhost -U postgres -d classroomio -c "VACUUM ANALYZE;"
+    
+    # Reindex tables
+    psql -h localhost -U postgres -d classroomio -c "REINDEX DATABASE classroomio;"
+    ```
+
+    3. **Increase resources**:
+    ```bash
+    # Check current settings
+    psql -h localhost -U postgres -c "SHOW shared_buffers;"
+    psql -h localhost -U postgres -c "SHOW work_mem;"
+    
+    # For self-hosted PostgreSQL, edit postgresql.conf
+    shared_buffers = 256MB
+    work_mem = 16MB
+    maintenance_work_mem = 128MB
+    ```
+  </Accordion>
+
+  <Accordion title="Data corruption or integrity issues">
+    **Symptoms**: Inconsistent data, foreign key violations
+
+    **Diagnostic steps**:
+    ```bash
+    # Check for orphaned records
+    psql -h localhost -U postgres -d classroomio -c "
+      SELECT l.id, l.course_id 
+      FROM lesson l 
+      LEFT JOIN course c ON l.course_id = c.id 
+      WHERE c.id IS NULL;
+    "
+    
+    # Verify referential integrity
+    psql -h localhost -U postgres -d classroomio -c "
+      SELECT conrelid::regclass AS table_name, 
+             conname AS constraint_name,
+             pg_get_constraintdef(oid)
+      FROM pg_constraint 
+      WHERE contype = 'f';
+    "
+    ```
+
+    **Solutions**:
+
+    1. **Restore from backup**:
+    ```bash
+    # Stop application
+    docker-compose down
+    
+    # Restore database
+    gunzip -c backup_latest.sql.gz | psql -h localhost -U postgres classroomio
+    
+    # Restart application
+    docker-compose up -d
+    ```
+
+    2. **Fix orphaned records**:
+    ```sql
+    -- Delete orphaned lessons
+    DELETE FROM lesson 
+    WHERE course_id NOT IN (SELECT id FROM course);
+    
+    -- Or set to NULL if column is nullable
+    UPDATE lesson SET course_id = NULL 
+    WHERE course_id NOT IN (SELECT id FROM course);
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Application Issues
+
+<AccordionGroup>
+  <Accordion title="Login or authentication failures">
+    **Symptoms**: Cannot log in, session expires immediately, OAuth errors
+
+    **Diagnostic steps**:
+    ```bash
+    # Check auth configuration
+    grep -E 'JWT|AUTH' .env
+    
+    # View auth logs
+    docker-compose logs dashboard | grep -i auth
+    
+    # Test Supabase auth
+    curl -X POST https://YOUR_PROJECT.supabase.co/auth/v1/token \
+      -H "apikey: YOUR_ANON_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{"email":"test@example.com","password":"password"}'
+    ```
+
+    **Solutions**:
+
+    1. **Invalid JWT configuration**:
+    ```bash
+    # Verify site URL in Supabase dashboard
+    # Settings > Auth > Site URL should match your domain
+    
+    # Update redirect URLs
+    # Settings > Auth > Redirect URLs
+    # Add: https://yourdomain.com
+    #      https://yourdomain.com/**
+    
+    # Check JWT expiry
+    grep JWT_EXPIRY .env
+    # Increase if too short
+    JWT_EXPIRY=3600  # 1 hour
+    ```
+
+    2. **Cookie/CORS issues**:
+    ```bash
+    # Verify domain configuration
+    grep -E 'APP_HOST|APP_SUBDOMAINS' .env
+    
+    # Should match your domain structure
+    PRIVATE_APP_HOST=yourdomain.com
+    PRIVATE_APP_SUBDOMAINS=app  # for app.yourdomain.com
+    
+    # Check if HTTPS is required
+    # For local development:
+    USE_HTTPS_ON_LOCALHOST=false
+    ```
+
+    3. **Email confirmation required**:
+    ```bash
+    # Disable email confirmation for testing
+    # Supabase Dashboard > Authentication > Settings
+    # Enable "Email Confirmations" = OFF
+    
+    # Or confirm emails manually in database
+    psql -h localhost -U postgres -d classroomio -c "
+      UPDATE auth.users 
+      SET email_confirmed_at = NOW() 
+      WHERE email = 'user@example.com';
+    "
+    ```
+  </Accordion>
+
+  <Accordion title="File upload failures">
+    **Symptoms**: Cannot upload images, videos, or documents
+
+    **Diagnostic steps**:
+    ```bash
+    # Check storage configuration
+    grep -E 'STORAGE|CLOUDFLARE|SUPABASE' .env
+    
+    # Test Supabase storage
+    curl -X POST https://YOUR_PROJECT.supabase.co/storage/v1/upload/bucket-name \
+      -H "apikey: YOUR_ANON_KEY" \
+      -H "Authorization: Bearer YOUR_TOKEN" \
+      -F file=@test.jpg
+    
+    # Check file size limits
+    docker-compose logs api | grep -i "file size"
+    ```
+
+    **Solutions**:
+
+    1. **Storage bucket not configured**:
+    ```bash
+    # Create storage bucket in Supabase dashboard
+    # Storage > Create new bucket
+    # Name: avatars, courses, etc.
+    # Public: true (for public files)
+    
+    # Or via CLI
+    supabase storage create --public avatars
+    ```
+
+    2. **File size limit exceeded**:
+    ```bash
+    # Check current limit (Supabase config.toml)
+    grep file_size_limit supabase/config.toml
+    # Default: 50MiB
+    
+    # Increase if needed
+    [storage]
+    file_size_limit = "100MiB"
+    
+    # For Cloudflare R2, check account limits
+    ```
+
+    3. **Cloudflare R2 configuration**:
+    ```bash
+    # Verify R2 credentials in .env
+    CLOUDFLARE_BUCKET_DOMAIN=https://cdn.example.com
+    CLOUDFLARE_ACCESS_KEY=your_access_key
+    CLOUDFLARE_SECRET_ACCESS_KEY=your_secret_key
+    CLOUDFLARE_ACCOUNT_ID=your_account_id
+    
+    # Test R2 connection
+    aws s3 ls --endpoint-url https://$CLOUDFLARE_ACCOUNT_ID.r2.cloudflarestorage.com
+    ```
+
+    4. **Permission issues**:
+    ```sql
+    -- Check RLS policies in Supabase
+    -- Storage > Policies
+    -- Ensure upload policies allow authenticated users
+    
+    -- Example policy
+    CREATE POLICY "Users can upload their own avatars"
+    ON storage.objects FOR INSERT
+    TO authenticated
+    WITH CHECK (bucket_id = 'avatars' AND auth.uid()::text = (storage.foldername(name))[1]);
+    ```
+  </Accordion>
+
+  <Accordion title="Email delivery issues">
+    **Symptoms**: Emails not sending, stuck in queue, delivery failures
+
+    **Diagnostic steps**:
+    ```bash
+    # Check SMTP configuration
+    grep -E 'SMTP' .env
+    
+    # View email logs
+    docker-compose logs api | grep -i "email\|smtp"
+    
+    # Test SMTP connection
+    telnet $SMTP_HOST $SMTP_PORT
+    ```
+
+    **Solutions**:
+
+    1. **SMTP credentials incorrect**:
+    ```bash
+    # Verify SMTP settings in .env
+    SMTP_HOST=smtp.gmail.com
+    SMTP_PORT=587
+    SMTP_USER=your-email@gmail.com
+    SMTP_PASSWORD=your-app-password
+    SMTP_SENDER=noreply@yourdomain.com
+    
+    # For Gmail, use App Password:
+    # https://myaccount.google.com/apppasswords
+    ```
+
+    2. **Port blocked by firewall**:
+    ```bash
+    # Test SMTP ports
+    nc -zv smtp.gmail.com 587  # TLS
+    nc -zv smtp.gmail.com 465  # SSL
+    
+    # Check firewall rules
+    sudo ufw status
+    sudo ufw allow out 587/tcp
+    ```
+
+    3. **Rate limiting**:
+    ```bash
+    # Check provider limits (e.g., Gmail: 500/day)
+    # Use dedicated SMTP service:
+    # - SendGrid
+    # - Mailgun
+    # - Amazon SES
+    # - Postmark
+    ```
+
+    4. **For development (local testing)**:
+    ```bash
+    # Use Supabase Inbucket (local dev)
+    # Access at: http://localhost:54324
+    
+    # Or use Mailhog
+    docker run -d -p 1025:1025 -p 8025:8025 mailhog/mailhog
+    
+    # Update .env
+    SMTP_HOST=localhost
+    SMTP_PORT=1025
+    # View emails at: http://localhost:8025
+    ```
+  </Accordion>
+
+  <Accordion title="API request failures">
+    **Symptoms**: 500 errors, timeouts, CORS errors
+
+    **Diagnostic steps**:
+    ```bash
+    # Check API health
+    curl http://localhost:3081/health
+    
+    # View API logs
+    docker-compose logs api --tail=100
+    
+    # Test specific endpoint
+    curl -X GET http://localhost:3081/api/courses \
+      -H "Authorization: Bearer YOUR_TOKEN" \
+      -v
+    
+    # Check CORS headers
+    curl -I -X OPTIONS http://localhost:3081/api/courses \
+      -H "Origin: http://localhost:3082"
+    ```
+
+    **Solutions**:
+
+    1. **CORS errors**:
+    ```bash
+    # Verify allowed origins in API configuration
+    # Add to .env or API config
+    ALLOWED_ORIGINS=http://localhost:3082,https://yourdomain.com
+    
+    # Check Supabase CORS settings
+    # Dashboard > Settings > API > CORS
+    ```
+
+    2. **Server URL misconfiguration**:
+    ```bash
+    # Verify PUBLIC_SERVER_URL in dashboard .env
+    PUBLIC_SERVER_URL=http://localhost:3081  # Development
+    PUBLIC_SERVER_URL=https://api.yourdomain.com  # Production
+    
+    # Restart dashboard
+    docker-compose restart dashboard
+    ```
+
+    3. **API timeouts**:
+    ```bash
+    # Increase timeout in nginx/load balancer
+    proxy_read_timeout 300s;
+    proxy_connect_timeout 300s;
+    
+    # Check API resource usage
+    docker stats api
+    
+    # Scale API if needed
+    docker-compose up -d --scale api=3
+    ```
+  </Accordion>
+
+  <Accordion title="Page loading errors or blank screens">
+    **Symptoms**: White screen, JavaScript errors, "Cannot read property" errors
+
+    **Diagnostic steps**:
+    ```bash
+    # Check browser console for errors
+    # Open DevTools > Console
+    
+    # View dashboard logs
+    docker-compose logs dashboard | grep -i error
+    
+    # Check static file serving
+    curl -I http://localhost:3082/
+    
+    # Verify build artifacts
+    docker-compose exec dashboard ls -la /app/build
+    ```
+
+    **Solutions**:
+
+    1. **Build issues**:
+    ```bash
+    # Rebuild dashboard
+    docker-compose build --no-cache dashboard
+    docker-compose up -d dashboard
+    
+    # Or for source installations
+    cd apps/dashboard
+    pnpm run build
+    pnpm run start
+    ```
+
+    2. **Missing environment variables**:
+    ```bash
+    # Check all required variables are set
+    docker-compose config | grep -A 20 dashboard:
+    
+    # Required variables:
+    PUBLIC_SUPABASE_URL=https://xxx.supabase.co
+    PUBLIC_SUPABASE_ANON_KEY=xxx
+    PRIVATE_SUPABASE_SERVICE_ROLE=xxx
+    PUBLIC_IS_SELFHOSTED=true
+    ```
+
+    3. **Cache issues**:
+    ```bash
+    # Clear browser cache
+    # Chrome: Ctrl+Shift+Delete
+    
+    # Clear SvelteKit cache
+    docker-compose exec dashboard rm -rf .svelte-kit
+    docker-compose restart dashboard
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Performance Issues
+
+<AccordionGroup>
+  <Accordion title="High CPU usage">
+    **Diagnostic steps**:
+    ```bash
+    # Monitor container CPU
+    docker stats
+    
+    # Check process CPU usage inside container
+    docker-compose exec dashboard top
+    
+    # View system load
+    uptime
+    htop
+    ```
+
+    **Solutions**:
+
+    1. **Resource limits**:
+    ```yaml
+    # Add to docker-compose.yaml
+    services:
+      dashboard:
+        deploy:
+          resources:
+            limits:
+              cpus: '2'
+              memory: 2G
+            reservations:
+              cpus: '1'
+              memory: 1G
+    ```
+
+    2. **Scale horizontally**:
+    ```bash
+    # Add load balancer (nginx)
+    docker-compose up -d --scale dashboard=3
+    ```
+
+    3. **Optimize queries** (see Database Issues > Slow query performance)
+  </Accordion>
+
+  <Accordion title="High memory usage">
+    **Diagnostic steps**:
+    ```bash
+    # Check memory usage
+    free -h
+    docker stats --no-stream
+    
+    # Check for memory leaks
+    docker-compose exec dashboard node --expose-gc --inspect app.js
+    ```
+
+    **Solutions**:
+
+    1. **Increase memory limit**:
+    ```yaml
+    # docker-compose.yaml
+    services:
+      dashboard:
+        deploy:
+          resources:
+            limits:
+              memory: 4G
+    ```
+
+    2. **Enable swap** (temporary fix):
+    ```bash
+    # Create swap file (2GB)
+    sudo fallocate -l 2G /swapfile
+    sudo chmod 600 /swapfile
+    sudo mkswap /swapfile
+    sudo swapon /swapfile
+    ```
+
+    3. **Restart containers periodically**:
+    ```bash
+    # Add to crontab
+    0 2 * * 0 cd /path/to/classroomio && docker-compose restart
+    ```
+  </Accordion>
+
+  <Accordion title="Slow page loads">
+    **Diagnostic steps**:
+    ```bash
+    # Measure load times
+    curl -w "@curl-format.txt" -o /dev/null -s http://localhost:3082/
+    
+    # curl-format.txt:
+    time_namelookup:  %{time_namelookup}\n
+    time_connect:  %{time_connect}\n
+    time_appconnect:  %{time_appconnect}\n
+    time_pretransfer:  %{time_pretransfer}\n
+    time_redirect:  %{time_redirect}\n
+    time_starttransfer:  %{time_starttransfer}\n
+    time_total:  %{time_total}\n
+    
+    # Check network latency
+    ping -c 10 YOUR_HOST
+    ```
+
+    **Solutions**:
+
+    1. **Enable caching**:
+    ```nginx
+    # nginx.conf
+    location ~* \.(js|css|png|jpg|jpeg|gif|ico|svg)$ {
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+    }
+    ```
+
+    2. **Use CDN** for static assets
+
+    3. **Optimize database** (see Database Issues > Slow query performance)
+
+    4. **Enable compression**:
+    ```nginx
+    gzip on;
+    gzip_types text/plain text/css application/json application/javascript;
+    gzip_min_length 1000;
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Log Locations
+
+### Docker Deployments
+
+```bash
+# Application logs
+docker-compose logs dashboard  # Dashboard logs
+docker-compose logs api         # API logs
+
+# Save logs to file
+docker-compose logs --no-color > classroomio_logs_$(date +%Y%m%d).log
+
+# Follow logs in real-time
+docker-compose logs -f --tail=100
+
+# Filter by time
+docker-compose logs --since 1h
+docker-compose logs --since "2024-03-15T10:00:00"
+```
+
+### System Logs
+
+```bash
+# Docker daemon logs
+sudo journalctl -u docker -f
+
+# System logs
+sudo tail -f /var/log/syslog        # Debian/Ubuntu
+sudo tail -f /var/log/messages      # RHEL/CentOS
+
+# Nginx logs (if using reverse proxy)
+sudo tail -f /var/log/nginx/access.log
+sudo tail -f /var/log/nginx/error.log
+```
+
+### Database Logs
+
+```bash
+# Local Supabase logs
+supabase status --output json | jq '.db.logs'
+
+# PostgreSQL logs (direct installation)
+sudo tail -f /var/log/postgresql/postgresql-15-main.log
+
+# Query slow queries
+psql -h localhost -U postgres -d classroomio -c "
+  SELECT * FROM pg_stat_statements 
+  ORDER BY total_time DESC 
+  LIMIT 10;
+"
+```
+
+## Getting Help
+
+### Before Asking for Help
+
+1. **Gather information**:
+```bash
+# System info
+uname -a
+docker --version
+docker-compose --version
+node --version
+
+# ClassroomIO version
+cat package.json | grep version
+
+# Environment (sanitized)
+env | grep -E 'PUBLIC_|NODE_ENV' | grep -v 'KEY\|SECRET\|PASSWORD'
+
+# Recent logs
+docker-compose logs --tail=50 > logs.txt
+```
+
+2. **Check existing resources**:
+   - [GitHub Issues](https://github.com/ClassroomIO/ClassroomIO/issues)
+   - [Documentation](https://classroomio.com/docs)
+   - [Community Discord](https://discord.gg/classroomio)
+
+3. **Create minimal reproduction** if reporting bug
+
+### Support Channels
+
+<CardGroup cols={2}>
+  <Card title="GitHub Issues" icon="github" href="https://github.com/ClassroomIO/ClassroomIO/issues">
+    Report bugs and request features
+  </Card>
+  <Card title="Community Discord" icon="discord">
+    Get help from the community
+  </Card>
+  <Card title="Documentation" icon="book" href="https://classroomio.com/docs">
+    Browse guides and references
+  </Card>
+  <Card title="Stack Overflow" icon="stack-overflow">
+    Search and ask questions (tag: classroomio)
+  </Card>
+</CardGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Backup & Restore" icon="database" href="/self-hosting/backup-restore">
+    Protect your data with regular backups
+  </Card>
+  <Card title="Updates" icon="arrow-up" href="/self-hosting/updates">
+    Keep your installation up-to-date
+  </Card>
+</CardGroup>

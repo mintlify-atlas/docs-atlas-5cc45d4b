@@ -1,0 +1,369 @@
+---
+title: Backup & Restore
+description: Learn how to backup and restore your ClassroomIO database and data
+---
+
+## Overview
+
+Regular backups are essential for protecting your ClassroomIO data. This guide covers database backups, file storage backups, and restoration procedures.
+
+## Database Backup
+
+### Using Supabase CLI
+
+If you're using Supabase for your database, you can create backups using the Supabase CLI:
+
+```bash
+# Install Supabase CLI if not already installed
+npm install -g supabase
+
+# Login to your Supabase project
+supabase login
+
+# Link to your project
+supabase link --project-ref YOUR_PROJECT_ID
+
+# Create a database dump
+supabase db dump -f backup_$(date +%Y%m%d_%H%M%S).sql
+```
+
+### Manual PostgreSQL Backup
+
+For direct PostgreSQL access:
+
+```bash
+# Full database backup
+pg_dump -h YOUR_HOST -U YOUR_USER -d classroomio > classroomio_backup_$(date +%Y%m%d).sql
+
+# Compressed backup (recommended for large databases)
+pg_dump -h YOUR_HOST -U YOUR_USER -d classroomio | gzip > classroomio_backup_$(date +%Y%m%d).sql.gz
+
+# Backup specific tables
+pg_dump -h YOUR_HOST -U YOUR_USER -d classroomio -t course -t lesson -t profile > partial_backup.sql
+```
+
+### Automated Backup Script
+
+Create a cron job for automated daily backups:
+
+```bash
+#!/bin/bash
+# save as /usr/local/bin/classroomio-backup.sh
+
+BACKUP_DIR="/var/backups/classroomio"
+DATE=$(date +%Y%m%d_%H%M%S)
+RETENTION_DAYS=30
+
+mkdir -p $BACKUP_DIR
+
+# Create backup
+pg_dump -h localhost -U postgres -d classroomio | gzip > "$BACKUP_DIR/classroomio_$DATE.sql.gz"
+
+# Remove old backups
+find $BACKUP_DIR -name "classroomio_*.sql.gz" -mtime +$RETENTION_DAYS -delete
+
+echo "Backup completed: classroomio_$DATE.sql.gz"
+```
+
+Add to crontab:
+
+```bash
+# Run daily at 2 AM
+0 2 * * * /usr/local/bin/classroomio-backup.sh >> /var/log/classroomio-backup.log 2>&1
+```
+
+## Storage Backup
+
+### Supabase Storage
+
+Backup files uploaded through Supabase Storage:
+
+```bash
+# List all buckets
+supabase storage list
+
+# Download all files from a bucket
+supabase storage download bucket-name --recursive --destination ./backup/storage/
+```
+
+### Cloudflare R2 Storage
+
+If you're using Cloudflare R2 for video uploads:
+
+```bash
+# Using AWS CLI (compatible with R2)
+aws s3 sync s3://your-bucket-name ./backup/videos/ \
+  --endpoint-url https://$CLOUDFLARE_ACCOUNT_ID.r2.cloudflarestorage.com
+```
+
+## Environment Configuration Backup
+
+<Warning>
+  Always backup your environment variables securely. Never commit these to version control.
+</Warning>
+
+Backup your configuration files:
+
+```bash
+# Create encrypted backup of environment variables
+tar czf env_backup_$(date +%Y%m%d).tar.gz .env* docker-compose.yaml
+openssl enc -aes-256-cbc -salt -in env_backup_*.tar.gz -out env_backup_encrypted.tar.gz.enc
+
+# Store the encryption password securely (e.g., password manager)
+```
+
+## Restore Procedures
+
+### Database Restoration
+
+#### From SQL Dump
+
+```bash
+# Restore from uncompressed backup
+psql -h YOUR_HOST -U YOUR_USER -d classroomio < classroomio_backup_20240315.sql
+
+# Restore from compressed backup
+gunzip -c classroomio_backup_20240315.sql.gz | psql -h YOUR_HOST -U YOUR_USER -d classroomio
+```
+
+#### Using Supabase CLI
+
+```bash
+# Restore database from backup file
+supabase db push --dry-run  # Test first
+supabase db push
+```
+
+<Warning>
+  Database restoration will overwrite existing data. Always test on a staging environment first.
+</Warning>
+
+### Complete System Restoration
+
+1. **Restore Database**
+
+```bash
+# Create new database if needed
+psql -h YOUR_HOST -U YOUR_USER -c "CREATE DATABASE classroomio;"
+
+# Restore from backup
+psql -h YOUR_HOST -U YOUR_USER -d classroomio < backup.sql
+```
+
+2. **Restore Storage Files**
+
+```bash
+# Restore Supabase storage
+supabase storage upload bucket-name --recursive ./backup/storage/
+
+# Or restore Cloudflare R2
+aws s3 sync ./backup/videos/ s3://your-bucket-name \
+  --endpoint-url https://$CLOUDFLARE_ACCOUNT_ID.r2.cloudflarestorage.com
+```
+
+3. **Restore Configuration**
+
+```bash
+# Decrypt and extract environment variables
+openssl enc -aes-256-cbc -d -in env_backup_encrypted.tar.gz.enc -out env_backup.tar.gz
+tar xzf env_backup.tar.gz
+```
+
+4. **Restart Services**
+
+```bash
+# For Docker deployments
+docker-compose down
+docker-compose up -d
+
+# Verify services are running
+docker-compose ps
+```
+
+## Migration Strategies
+
+### Migrating Between Environments
+
+#### Development to Production
+
+```bash
+# 1. Export from development
+pg_dump -h dev-host -U postgres classroomio > dev_export.sql
+
+# 2. Clean sensitive data (optional)
+sed -i 's/test@example.com/user@example.com/g' dev_export.sql
+
+# 3. Import to production
+psql -h prod-host -U postgres classroomio < dev_export.sql
+```
+
+#### Supabase Cloud to Self-Hosted
+
+```bash
+# 1. Export from Supabase
+supabase db dump -f supabase_export.sql
+
+# 2. Update environment variables for self-hosted setup
+cp apps/dashboard/.env.example .env
+# Edit .env with your self-hosted credentials
+sed -i 's/PUBLIC_IS_SELFHOSTED=false/PUBLIC_IS_SELFHOSTED=true/' .env
+
+# 3. Initialize local Supabase
+supabase init
+supabase start
+
+# 4. Apply migrations
+supabase db push
+
+# 5. Import data
+psql postgresql://postgres:postgres@localhost:54322/postgres < supabase_export.sql
+```
+
+### Data Migration Best Practices
+
+<Steps>
+  <Step title="Plan the migration">
+    - Document current database schema
+    - Identify data dependencies
+    - Plan migration timeline with minimal downtime
+  </Step>
+  
+  <Step title="Test in staging">
+    - Create staging environment matching production
+    - Run migration scripts and verify data integrity
+    - Test application functionality post-migration
+  </Step>
+  
+  <Step title="Prepare rollback plan">
+    - Create complete backup before migration
+    - Document rollback procedures
+    - Keep backup accessible during migration window
+  </Step>
+  
+  <Step title="Execute migration">
+    - Enable maintenance mode
+    - Run migration scripts
+    - Verify data integrity
+    - Test critical functionality
+  </Step>
+  
+  <Step title="Post-migration validation">
+    - Run automated tests
+    - Monitor error logs
+    - Verify user-facing features
+    - Keep backup for 48-72 hours
+  </Step>
+</Steps>
+
+## Backup Verification
+
+Regularly test your backups to ensure they're recoverable:
+
+```bash
+#!/bin/bash
+# Backup verification script
+
+TEST_DB="classroomio_test_restore"
+BACKUP_FILE="$1"
+
+# Create test database
+psql -h localhost -U postgres -c "DROP DATABASE IF EXISTS $TEST_DB;"
+psql -h localhost -U postgres -c "CREATE DATABASE $TEST_DB;"
+
+# Restore backup
+if gunzip -c "$BACKUP_FILE" | psql -h localhost -U postgres -d $TEST_DB; then
+  echo "✓ Backup restoration successful"
+  
+  # Verify critical tables exist
+  TABLES=("course" "lesson" "profile" "organization")
+  for table in "${TABLES[@]}"; do
+    COUNT=$(psql -h localhost -U postgres -d $TEST_DB -t -c "SELECT COUNT(*) FROM $table;")
+    echo "✓ Table $table: $COUNT rows"
+  done
+  
+  echo "✓ Backup verification complete"
+else
+  echo "✗ Backup restoration failed"
+  exit 1
+fi
+
+# Cleanup
+psql -h localhost -U postgres -c "DROP DATABASE $TEST_DB;"
+```
+
+## Disaster Recovery Checklist
+
+<AccordionGroup>
+  <Accordion title="Weekly Tasks">
+    - Verify automated backups completed successfully
+    - Check backup file sizes for anomalies
+    - Review backup logs for errors
+    - Ensure backup storage has sufficient space
+  </Accordion>
+
+  <Accordion title="Monthly Tasks">
+    - Perform test restoration on staging environment
+    - Verify all backed up data is accessible
+    - Update disaster recovery documentation
+    - Review and update retention policies
+  </Accordion>
+
+  <Accordion title="Quarterly Tasks">
+    - Full disaster recovery drill
+    - Test backup restoration to new environment
+    - Update emergency contact information
+    - Review and optimize backup strategies
+  </Accordion>
+</AccordionGroup>
+
+## Storage Recommendations
+
+### Backup Storage Options
+
+1. **Cloud Storage** (Recommended)
+   - AWS S3 with versioning enabled
+   - Google Cloud Storage
+   - Azure Blob Storage
+   - Backblaze B2 (cost-effective)
+
+2. **Local Storage**
+   - Network-attached storage (NAS)
+   - External hard drives (for small deployments)
+   - Ensure physical security and redundancy
+
+3. **Hybrid Approach**
+   - Local backups for quick restoration
+   - Cloud backups for disaster recovery
+   - Follow 3-2-1 rule: 3 copies, 2 different media, 1 offsite
+
+### Retention Policy
+
+```bash
+# Recommended retention schedule
+# Daily backups: Keep 7 days
+# Weekly backups: Keep 4 weeks
+# Monthly backups: Keep 12 months
+# Yearly backups: Keep indefinitely
+
+BACKUP_DIR="/var/backups/classroomio"
+
+# Daily cleanup (keep 7 days)
+find $BACKUP_DIR/daily -name "*.sql.gz" -mtime +7 -delete
+
+# Weekly cleanup (keep 4 weeks)
+find $BACKUP_DIR/weekly -name "*.sql.gz" -mtime +28 -delete
+
+# Monthly cleanup (keep 12 months)
+find $BACKUP_DIR/monthly -name "*.sql.gz" -mtime +365 -delete
+```
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Updates" icon="arrow-up" href="/self-hosting/updates">
+    Learn how to update your ClassroomIO installation
+  </Card>
+  <Card title="Troubleshooting" icon="wrench" href="/self-hosting/troubleshooting">
+    Common issues and solutions
+  </Card>
+</CardGroup>

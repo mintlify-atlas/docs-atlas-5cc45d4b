@@ -1,0 +1,409 @@
+---
+title: Assignments
+description: Understanding assignments and exercises in ClassroomIO
+---
+
+## What is an Assignment?
+
+In ClassroomIO, assignments are called **exercises**. An exercise is an assessment activity attached to a lesson where students answer questions, complete tasks, and receive grades.
+
+Exercises can include various question types (multiple choice, short answer, code challenges, etc.) and support both automatic and manual grading.
+
+## Key Properties
+
+Based on the database schema, exercises have these core properties:
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `id` | UUID | Unique identifier for the exercise |
+| `title` | String | Exercise title/name |
+| `description` | String | Instructions and context |
+| `lesson_id` | UUID | Reference to the parent lesson |
+| `due_by` | Timestamp | Submission deadline (optional) |
+| `created_at` | Timestamp | Creation date |
+| `updated_at` | Timestamp | Last modification date |
+
+## Exercise Structure
+
+Exercises are composed of questions:
+
+```mermaid
+graph TD
+    A[Exercise] --> B[Question 1]
+    A --> C[Question 2]
+    A --> D[Question 3]
+    B --> E[Options]
+    C --> F[Options]
+    D --> G[Options]
+    H[Student] --> I[Submission]
+    I --> J[Answer 1]
+    I --> K[Answer 2]
+    I --> L[Answer 3]
+    J --> B
+    K --> C
+    L --> D
+```
+
+### Questions
+
+Each question has:
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `id` | Number | Question identifier |
+| `exercise_id` | UUID | Parent exercise |
+| `title` | String | Question text |
+| `question_type_id` | Number | Type of question (see below) |
+| `points` | Number | Points awarded for correct answer |
+| `order` | Number | Display order within exercise |
+| `name` | UUID | Unique question identifier |
+
+### Question Types
+
+ClassroomIO supports various question types:
+
+<CodeGroup>
+```typescript Multiple Choice
+{
+  question_type_id: 1,
+  typename: 'multiple_choice',
+  options: [
+    { label: 'Option A', is_correct: false },
+    { label: 'Option B', is_correct: true },
+    { label: 'Option C', is_correct: false },
+    { label: 'Option D', is_correct: false }
+  ]
+}
+```
+
+```typescript Short Answer
+{
+  question_type_id: 2,
+  typename: 'short_answer',
+  // No predefined options
+  // Student provides open-ended text
+}
+```
+
+```typescript True/False
+{
+  question_type_id: 3,
+  typename: 'true_false',
+  options: [
+    { label: 'True', is_correct: true },
+    { label: 'False', is_correct: false }
+  ]
+}
+```
+</CodeGroup>
+
+### Options
+
+For multiple-choice questions, each option has:
+
+```typescript
+interface Option {
+  id: number;
+  label: string;        // Option text
+  is_correct: boolean;  // Whether this is the right answer
+  question_id: number;
+  value: UUID;         // Unique identifier
+}
+```
+
+## Submissions
+
+When students complete an exercise, they create a submission:
+
+```typescript
+interface Submission {
+  id: UUID;
+  exercise_id: UUID;
+  submitted_by: UUID;     // groupmember.id
+  course_id: UUID;
+  status_id: number;      // See submission statuses
+  total: number;          // Total points earned
+  reviewer_id?: number;   // Who graded it
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+```
+
+### Submission Statuses
+
+Submissions progress through different states:
+
+| Status ID | Label | Description |
+|-----------|-------|-------------|
+| 1 | Submitted | Student has submitted, awaiting grading |
+| 2 | In Progress | Student is working on it |
+| 3 | Graded | Instructor has graded and provided feedback |
+
+<Note>
+AI-powered grading is available for certain question types. When enabled, the system can automatically evaluate short answer questions using LLM-based assessment.
+</Note>
+
+## Question Answers
+
+Each submission contains answers to individual questions:
+
+```typescript
+interface QuestionAnswer {
+  id: number;
+  question_id: number;
+  submission_id: UUID;
+  group_member_id: UUID;
+  
+  // For multiple choice/checkbox
+  answers: string[];  // Array of selected option values
+  
+  // For short answer/essay
+  open_answer: string;
+  
+  // Grading
+  point: number;  // Points awarded for this answer
+}
+```
+
+<CodeGroup>
+```typescript Multiple Choice Answer
+{
+  question_id: 123,
+  answers: ['option-uuid-1'],  // Single selection
+  open_answer: null,
+  point: 10
+}
+```
+
+```typescript Short Answer
+{
+  question_id: 124,
+  answers: [],
+  open_answer: 'The mitochondria is the powerhouse of the cell.',
+  point: 5
+}
+```
+</CodeGroup>
+
+## Grading Workflow
+
+```mermaid
+sequenceDiagram
+    participant S as Student
+    participant Sys as System
+    participant T as Teacher
+    
+    S->>Sys: Create submission (status: In Progress)
+    S->>Sys: Answer questions
+    S->>Sys: Submit exercise (status: Submitted)
+    
+    alt Auto-grading enabled
+        Sys->>Sys: Grade multiple choice automatically
+        Sys->>Sys: AI grade short answers (optional)
+        Sys->>S: Immediate feedback
+    else Manual grading
+        T->>Sys: Review submission
+        T->>Sys: Award points per question
+        T->>Sys: Mark as Graded
+        Sys->>S: Send grade notification
+    end
+```
+
+### Automatic Grading
+
+For objective questions (multiple choice, true/false):
+- System compares student answers to `option.is_correct`
+- Awards `question.points` automatically
+- Updates `submission.total`
+- Changes status to `Graded`
+
+### Manual Grading
+
+For subjective questions (short answer, essays):
+- Teacher reviews `question_answer.open_answer`
+- Awards partial credit via `question_answer.point`
+- Can provide written feedback
+- Updates status to `Graded`
+
+### AI Grading
+
+When enabled via the `ai_grading` migration:
+- LLM evaluates open-ended responses
+- Compares against rubric or correct answer
+- Suggests point allocation
+- Teacher can review and override
+
+<Info>
+AI grading requires organization-level configuration and may have additional costs. Check with your admin to enable this feature.
+</Info>
+
+## Exercise Templates
+
+Exercises can be created from templates:
+
+```typescript
+interface ExerciseTemplate {
+  title: string;
+  description: string;
+  questionnaire: {
+    questions: [
+      {
+        title: string;
+        name: string;
+        points: number;
+        order: number;
+        question_type: { id: number; label: string };
+        options: [
+          { label: string; is_correct: boolean }
+        ]
+      }
+    ]
+  }
+}
+```
+
+This allows:
+- Reusing common question sets
+- Sharing exercises across lessons
+- Building exercise libraries
+- Rapid exercise creation
+
+## Relationship to Other Concepts
+
+```mermaid
+graph TD
+    A[Course] --> B[Lesson]
+    B --> C[Exercise]
+    C --> D[Questions]
+    D --> E[Options]
+    F[Group Member / Student] --> G[Submission]
+    G --> H[Question Answers]
+    H --> D
+    I[Teacher] --> J[Review & Grade]
+    J --> G
+```
+
+### Exercise Hierarchy
+
+1. **Course** → **Lesson** → **Exercise**
+   - Exercises are always attached to a lesson
+   - Multiple exercises per lesson are supported
+   - Exercises inherit course/lesson permissions
+
+2. **Exercise** → **Questions** → **Options**
+   - Questions define what students must answer
+   - Options provide choices (for MCQ/T-F)
+   - Questions are ordered for consistent display
+
+3. **Student** → **Submission** → **Answers**
+   - One submission per student per exercise
+   - Answers link back to questions
+   - Grading occurs at the answer level
+
+## Analytics and Reporting
+
+The system provides functions to retrieve exercise data:
+
+### Get Exercises
+
+```sql
+get_exercises() → {
+  course_id,
+  lesson_id,
+  exercise_id,
+  exercise_title,
+  points  -- Total available points
+}
+```
+
+### Get Marks
+
+```sql
+get_marks() → {
+  course_id,
+  exercise_id,
+  exercise_title,
+  exercise_points,
+  lesson_id,
+  lesson_title,
+  status_id,
+  total_points_gotten,
+  groupmember_id,
+  fullname,
+  assigned_student_id,
+  avatar_url
+}
+```
+
+These power:
+- Gradebook views
+- Student progress reports
+- Course analytics dashboards
+- Export to CSV/Excel
+
+<Accordion title="Can exercises have deadlines?">
+Yes! The `due_by` field sets a submission deadline:
+
+```typescript
+{
+  due_by: '2024-03-20T23:59:59Z'
+}
+```
+
+After the deadline:
+- Students may be blocked from submitting (policy-dependent)
+- Late submissions can be flagged
+- Automatic grade penalties can be applied
+
+The enforcement logic is typically handled in the application layer.
+</Accordion>
+
+<Accordion title="How are exercise points calculated?">
+Exercise points are the sum of all question points:
+
+```typescript
+exercise.total_points = sum(question.points)
+```
+
+When grading a submission:
+
+```typescript
+submission.total = sum(question_answer.point)
+```
+
+This allows:
+- Weighted questions (some worth more points)
+- Partial credit on individual questions
+- Flexible grading rubrics
+</Accordion>
+
+<Accordion title="Can students see correct answers?">
+This depends on course settings. Common approaches:
+
+1. **Show after submission**: Students see correct answers immediately
+2. **Show after deadline**: Answers revealed after `due_by`
+3. **Show after grading**: Answers shown when status = Graded
+4. **Never show**: Only show their score, not correct answers
+
+The visibility logic is implemented in the frontend based on:
+- `submission.status_id`
+- `exercise.due_by`
+- Course metadata settings
+</Accordion>
+
+## Email Notifications
+
+The system sends emails for exercise events:
+
+- **Student submits**: Notify teacher
+- **Teacher grades**: Notify student
+- **Approaching deadline**: Remind student
+- **Late submission**: Alert both parties
+
+Email templates are available at:
+- `api/email/course/exercise_submission_update`
+- `api/email/course/submission_update`
+
+<Note>
+Email notifications can be customized per organization and may require SMTP configuration.
+</Note>

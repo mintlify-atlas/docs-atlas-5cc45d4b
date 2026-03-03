@@ -1,0 +1,328 @@
+---
+title: Lessons
+description: Learn about lessons in ClassroomIO and how they deliver learning content
+---
+
+## What is a Lesson?
+
+A lesson is the fundamental unit of learning content in ClassroomIO. It represents a single learning session that can include videos, notes, slides, documents, exercises, and live class meetings.
+
+Lessons are always contained within a course and can be organized sequentially or grouped into sections (in Course V2).
+
+## Key Properties
+
+Based on the database schema, lessons have these core properties:
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `id` | UUID | Unique identifier for the lesson |
+| `title` | String | Lesson title |
+| `course_id` | UUID | Reference to the parent course |
+| `section_id` | UUID | Reference to lesson section (V2 only) |
+| `note` | String | Rich text lesson notes/content |
+| `videos` | JSONB | Array of video objects |
+| `slide_url` | String | URL to presentation slides |
+| `teacher_id` | UUID | Reference to the instructor profile |
+| `lesson_at` | Timestamp | Scheduled lesson time (for live classes) |
+| `call_url` | String | Video call link (for live classes) |
+| `order` | Number | Display order within the course/section |
+| `is_unlocked` | Boolean | Whether the lesson is accessible to students |
+| `public` | Boolean | Whether the lesson is publicly viewable |
+| `created_at` | Timestamp | Creation date |
+| `updated_at` | Timestamp | Last modification date |
+
+## Lesson Content Types
+
+Lessons support multiple content formats:
+
+### Videos
+
+Lessons can include multiple videos stored as a JSONB array:
+
+```typescript
+type LessonVideo = {
+  type: 'youtube' | 'generic' | 'upload';
+  link: string;
+  key?: string;  // For uploaded videos
+  metadata?: {
+    svid?: string;  // Muse video ID for transcripts
+  };
+};
+```
+
+<CodeGroup>
+```json YouTube Video
+{
+  "type": "youtube",
+  "link": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+}
+```
+
+```json Uploaded Video
+{
+  "type": "upload",
+  "link": "https://storage.example.com/video.mp4",
+  "key": "uploads/abc123/video.mp4",
+  "metadata": {
+    "svid": "muse_video_id_123"
+  }
+}
+```
+
+```json Generic Video
+{
+  "type": "generic",
+  "link": "https://vimeo.com/123456789"
+}
+```
+</CodeGroup>
+
+### Documents
+
+Lessons can attach documents for download:
+
+```typescript
+type LessonDocument = {
+  type: string;  // File type/MIME type
+  name: string;  // Display name
+  link: string;  // Download URL
+  size?: number; // File size in bytes
+  key: string;   // Storage key
+};
+```
+
+### Notes and Slides
+
+- **Notes**: Rich text content stored in the `note` field
+- **Slides**: URL to presentation (e.g., Google Slides, PowerPoint)
+
+## Lesson Sections (Course V2)
+
+In Course V2, lessons can be organized into sections:
+
+```mermaid
+graph TD
+    A[Course V2] --> B[Section 1: Introduction]
+    A --> C[Section 2: Core Concepts]
+    A --> D[Section 3: Advanced Topics]
+    B --> E[Lesson 1.1]
+    B --> F[Lesson 1.2]
+    C --> G[Lesson 2.1]
+    C --> H[Lesson 2.2]
+    C --> I[Lesson 2.3]
+    D --> J[Lesson 3.1]
+```
+
+Sections have these properties:
+
+| Property | Description |
+|----------|-------------|
+| `id` | Section identifier |
+| `title` | Section name |
+| `order` | Display order |
+| `course_id` | Parent course |
+| `lessons` | Array of lessons in this section |
+
+<Note>
+Course V1 doesn't use sections - all lessons are at the course level. You can migrate from V1 to V2 using the `convert_course_to_v2()` function.
+</Note>
+
+## Live Class Features
+
+For live classes (`COURSE_TYPE.LIVE_CLASS`), lessons support:
+
+### Scheduled Sessions
+
+```typescript
+{
+  lesson_at: '2024-03-15T14:00:00Z',  // When the class meets
+  call_url: 'https://meet.google.com/abc-defg-hij',  // Video call link
+  teacher_id: 'uuid-of-instructor'
+}
+```
+
+### Attendance Tracking
+
+The `group_attendance` table tracks who attended each lesson:
+
+```sql
+group_attendance {
+  lesson_id: UUID,
+  student_id: UUID,  // groupmember.id
+  course_id: UUID,
+  is_present: boolean
+}
+```
+
+This allows instructors to:
+- Mark attendance for each session
+- View attendance reports
+- Track student participation
+
+## Lesson Completion
+
+Student progress is tracked via the `lesson_completion` table:
+
+```typescript
+interface LessonCompletion {
+  id: number;
+  lesson_id: string;
+  profile_id: string;  // The student
+  is_complete: boolean;
+  created_at: string;
+  updated_at: string;
+}
+```
+
+Completion tracking enables:
+- Progress indicators
+- Course completion certificates
+- Unlocking subsequent lessons
+- Analytics and reporting
+
+<Accordion title="How does lesson unlocking work?">
+Lessons can be locked or unlocked using the `is_unlocked` field:
+
+- **Unlocked** (`is_unlocked = true`): Students can access immediately
+- **Locked** (`is_unlocked = false`): Students cannot access yet
+
+Common unlock strategies:
+1. **Sequential**: Unlock next lesson when current is completed
+2. **Scheduled**: Unlock based on `lesson_at` date
+3. **Manual**: Instructor unlocks manually
+4. **All unlocked**: All lessons available immediately (self-paced)
+
+The unlock logic is typically implemented in the application layer, not the database.
+</Accordion>
+
+## Lesson Comments
+
+Students and instructors can discuss lessons via comments:
+
+```typescript
+interface LessonComment {
+  id: number;
+  lesson_id: string;
+  groupmember_id: string;  // Who posted
+  comment: string;         // Comment text
+  created_at: string;
+  updated_at: string;
+}
+```
+
+Comments enable:
+- Student questions
+- Instructor clarifications
+- Peer discussions
+- Feedback collection
+
+<Info>
+Comments can be enabled/disabled at the organization level via the `apps.comments` customization setting.
+</Info>
+
+## Relationship to Other Concepts
+
+```mermaid
+graph TD
+    A[Course] --> B[Lesson Section - V2]
+    A --> C[Lesson - V1]
+    B --> C
+    C --> D[Exercises/Assignments]
+    C --> E[Lesson Completion]
+    C --> F[Lesson Comments]
+    C --> G[Group Attendance]
+    D --> H[Questions]
+    D --> I[Submissions]
+    E --> J[Profile/Student]
+    F --> K[Group Member]
+    G --> K
+```
+
+### Lesson Hierarchy
+
+1. **Course V1**: Course → Lessons
+2. **Course V2**: Course → Sections → Lessons
+
+### Lesson Associations
+
+- **Exercises**: Each lesson can have multiple exercises (assignments/quizzes)
+- **Completion**: Tracked per student via `lesson_completion`
+- **Comments**: Discussion thread per lesson
+- **Attendance**: For live classes, tracked per lesson per student
+
+## Lesson Language Versioning
+
+ClassroomIO supports multi-language lessons:
+
+- Lessons can have translations in different languages
+- Version history is maintained for lesson content
+- Students can view lessons in their preferred language
+
+This is managed through:
+- `lesson_language` table: Current translations
+- `lesson_language_history` table: Previous versions
+
+<Note>
+Supported languages include English, Hindi, French, Polish, Portuguese, German, Vietnamese, Russian, Spanish, and Danish.
+</Note>
+
+## Video Transcripts
+
+For uploaded videos, ClassroomIO can generate and store transcripts:
+
+```typescript
+{
+  muse_svid: string;     // Muse video ID
+  transcript: string;    // Full transcript text
+  downloaded: boolean;   // Processing status
+  link: string;         // Video link
+}
+```
+
+Transcripts improve:
+- Accessibility
+- Searchability
+- Content translation
+- Student note-taking
+
+## Upcoming Lessons
+
+The system provides a function to get upcoming lessons for a student:
+
+```sql
+get_user_upcoming_lessons(profile_id, org_id) → {
+  course_id,
+  course_title,
+  lesson_id,
+  lesson_title,
+  call_url,
+  lesson_at,
+  is_complete
+}
+```
+
+This powers:
+- Student dashboards
+- Email reminders
+- Calendar integrations
+- Mobile notifications
+
+<Accordion title="Can lessons be made public?">
+Yes! The `public` field allows individual lessons to be:
+- Shared publicly (e.g., for marketing)
+- Previewed before enrollment
+- Embedded on external websites
+
+Public lessons are viewable without authentication, while private lessons require course enrollment.
+</Accordion>
+
+<Accordion title="How are lesson materials stored?">
+Lesson materials are typically stored in cloud storage (e.g., AWS S3, Cloudflare R2) and referenced by URL:
+
+- **Videos**: Uploaded to storage, URL stored in `videos` array
+- **Documents**: Uploaded to storage with `key` and `link`
+- **Slides**: Usually external links (Google Slides, etc.)
+- **Notes**: Stored directly in the `note` field as rich text/HTML
+
+The application handles file uploads and generates presigned URLs for secure access.
+</Accordion>

@@ -1,0 +1,232 @@
+---
+title: Lesson Endpoints
+description: API endpoints for lesson downloads
+---
+
+## Overview
+
+The Lesson API allows you to generate and download individual lesson content as PDF files.
+
+## Download Lesson PDF
+
+Generate a PDF containing a single lesson's content including notes, videos, and slides.
+
+<Note>
+  This endpoint does not require authentication.
+</Note>
+
+```
+POST /course/lesson/download/pdf
+```
+
+### Request Body
+
+<ParamField body="title" type="string" required>
+  Title of the lesson
+</ParamField>
+
+<ParamField body="number" type="string" required>
+  Lesson number or identifier
+</ParamField>
+
+<ParamField body="orgName" type="string" required>
+  Name of the organization
+</ParamField>
+
+<ParamField body="note" type="string" required>
+  Lesson content and notes
+</ParamField>
+
+<ParamField body="courseTitle" type="string" required>
+  Title of the parent course
+</ParamField>
+
+<ParamField body="slideUrl" type="string">
+  URL to lesson slides (optional)
+</ParamField>
+
+<ParamField body="video" type="array">
+  Array of video URLs associated with the lesson (optional)
+</ParamField>
+
+### Response
+
+Returns a PDF file with:
+
+- **Content-Type**: `application/pdf`
+- Binary PDF data in the response body
+
+### Example Request
+
+<CodeGroup>
+
+```bash cURL
+curl -X POST https://api.classroomio.com/course/lesson/download/pdf \
+  -H "Content-Type: application/json" \
+  -d '{
+    "title": "Introduction to JavaScript",
+    "number": "1",
+    "orgName": "ClassroomIO Academy",
+    "note": "This lesson covers the fundamentals of JavaScript including variables, data types, and basic operators.",
+    "courseTitle": "Web Development Fundamentals",
+    "slideUrl": "https://example.com/slides/js-intro.pdf",
+    "video": [
+      "https://example.com/videos/js-intro-part1.mp4",
+      "https://example.com/videos/js-intro-part2.mp4"
+    ]
+  }' \
+  --output lesson.pdf
+```
+
+```javascript JavaScript
+const response = await fetch('https://api.classroomio.com/course/lesson/download/pdf', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json'
+  },
+  body: JSON.stringify({
+    title: 'Introduction to JavaScript',
+    number: '1',
+    orgName: 'ClassroomIO Academy',
+    note: 'This lesson covers the fundamentals of JavaScript including variables, data types, and basic operators.',
+    courseTitle: 'Web Development Fundamentals',
+    slideUrl: 'https://example.com/slides/js-intro.pdf',
+    video: [
+      'https://example.com/videos/js-intro-part1.mp4',
+      'https://example.com/videos/js-intro-part2.mp4'
+    ]
+  })
+});
+
+const blob = await response.blob();
+const url = window.URL.createObjectURL(blob);
+const a = document.createElement('a');
+a.href = url;
+a.download = 'lesson.pdf';
+a.click();
+```
+
+```python Python
+import requests
+
+data = {
+    'title': 'Introduction to JavaScript',
+    'number': '1',
+    'orgName': 'ClassroomIO Academy',
+    'note': 'This lesson covers the fundamentals of JavaScript including variables, data types, and basic operators.',
+    'courseTitle': 'Web Development Fundamentals',
+    'slideUrl': 'https://example.com/slides/js-intro.pdf',
+    'video': [
+        'https://example.com/videos/js-intro-part1.mp4',
+        'https://example.com/videos/js-intro-part2.mp4'
+    ]
+}
+
+response = requests.post(
+    'https://api.classroomio.com/course/lesson/download/pdf',
+    json=data
+)
+
+with open('lesson.pdf', 'wb') as f:
+    f.write(response.content)
+```
+
+</CodeGroup>
+
+### Minimal Example
+
+The `slideUrl` and `video` fields are optional:
+
+<CodeGroup>
+
+```bash cURL
+curl -X POST https://api.classroomio.com/course/lesson/download/pdf \
+  -H "Content-Type: application/json" \
+  -d '{
+    "title": "Introduction to JavaScript",
+    "number": "1",
+    "orgName": "ClassroomIO Academy",
+    "note": "This lesson covers the fundamentals of JavaScript.",
+    "courseTitle": "Web Development Fundamentals"
+  }' \
+  --output lesson.pdf
+```
+
+```javascript JavaScript
+const response = await fetch('https://api.classroomio.com/course/lesson/download/pdf', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json'
+  },
+  body: JSON.stringify({
+    title: 'Introduction to JavaScript',
+    number: '1',
+    orgName: 'ClassroomIO Academy',
+    note: 'This lesson covers the fundamentals of JavaScript.',
+    courseTitle: 'Web Development Fundamentals'
+  })
+});
+```
+
+</CodeGroup>
+
+## Error Responses
+
+### Validation Error
+
+**Status Code**: `400 Bad Request`
+
+Returned when required fields are missing or invalid:
+
+```json
+{
+  "success": false,
+  "error": "Validation error",
+  "details": "title: Required"
+}
+```
+
+### Server Error
+
+**Status Code**: `500 Internal Server Error`
+
+```json
+{
+  "error": "Internal Server Error"
+}
+```
+
+## Implementation Details
+
+The lesson download endpoint is implemented in `/apps/api/src/routes/course/lesson.ts:6`:
+
+- Uses Zod validation schema `ZLessonDownloadContent` for request validation
+- Calls `generateLessonPdf` utility to create the PDF
+- Returns PDF as a ReadableStream with appropriate headers
+
+### Type Definition
+
+The request schema is defined in `/apps/api/src/types/course/lesson.ts:3`:
+
+```typescript
+export const ZLessonDownloadContent = z.object({
+  title: z.string(),
+  number: z.string(),
+  orgName: z.string(),
+  note: z.string(),
+  slideUrl: z.string().optional(),
+  video: z.array(z.string()).optional(),
+  courseTitle: z.string()
+});
+```
+
+## Related Endpoints
+
+<CardGroup cols={2}>
+  <Card title="Course Downloads" icon="book" href="/api/courses">
+    Download complete course content and certificates
+  </Card>
+  <Card title="Presign" icon="upload" href="/api/presign">
+    Upload videos and documents for lessons
+  </Card>
+</CardGroup>

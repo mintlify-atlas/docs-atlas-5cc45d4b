@@ -1,0 +1,300 @@
+---
+title: Gitpod Setup
+description: Guide to using Gitpod for cloud-based ClassroomIO development.
+---
+
+
+## What is Gitpod?
+
+Gitpod is a cloud development environment that allows you to develop ClassroomIO entirely in your browser without any local setup. It provides:
+
+- Pre-configured development environment
+- Automatic dependency installation
+- Full VS Code experience in the browser
+- Integrated terminal and debugging
+- No local machine requirements
+
+## One-Click Setup
+
+Get started with ClassroomIO development in seconds:
+
+[![Open in Gitpod](https://gitpod.io/button/open-in-gitpod.svg)](https://gitpod.io/#https://github.com/classroomio/classroomio)
+
+<Callout type="info">
+Gitpod offers a free tier with 50 hours per month. You can sign up using your GitHub account.
+</Callout>
+
+## What Happens on Startup
+
+When you open the project in Gitpod, the following happens automatically:
+
+1. **Environment Setup**: A pre-configured workspace is created with all necessary tools
+2. **Dependencies Installation**: `pnpm i` installs all project dependencies
+3. **Environment Files**: `.env.example` files are copied to `.env` for both dashboard and api
+4. **Supabase Start**: Local Supabase instance starts with Docker
+5. **Environment Configuration**: Supabase credentials are automatically injected into `.env` files
+6. **Development Servers**: All applications start in development mode
+
+## Accessing Your Applications
+
+<Callout title="Important">
+Gitpod does not use `localhost`. Instead, it generates unique URLs for each port.
+</Callout>
+
+### Viewing URLs
+
+To see the URLs for your running services:
+
+1. Open the **Terminal** in Gitpod
+2. Click on the **PORTS** tab at the bottom
+3. You'll see all exposed ports with their public URLs
+
+### Available Services
+
+Gitpod exposes these ports with public URLs:
+
+- **Port 5173**: Dashboard application
+- **Port 5174**: Landing page (classroomio-com)
+- **Port 3000**: Documentation site
+- **Port 3002**: API service
+- **Port 54321**: Supabase API
+- **Port 54323**: Supabase Studio
+- **Port 54324**: Inbucket (Email testing)
+
+### Opening Applications
+
+When the workspace starts, Gitpod will automatically:
+
+- Open the dashboard (port 5173) in a new browser tab
+- Open the landing page (port 5174) in a new browser tab
+- Open the docs (port 3000) in a new browser tab
+
+You can manually open any service by clicking on the "Open Browser" icon next to the port in the PORTS tab.
+
+## Configuration
+
+The Gitpod configuration is defined in `.gitpod.yml`:
+
+```yaml
+image: gitpod/workspace-full
+
+tasks:
+  - name: Setup all projects
+    init: |
+      pnpm i &&
+      cd apps/classroomio-com &&
+      cp .env.example .env &&
+      cd ../dashboard &&
+      cp .env.example .env &&
+      cd ../.. &&
+      pnpx supabase start
+    command: |
+      SUPABASE_ANON_KEY=$(pnpx supabase status | grep "anon key" | awk '{print $3}' | tr -d '\\n') &&
+      cd apps/dashboard &&
+      sed -i "s/PUBLIC_SUPABASE_ANON_KEY=.*/PUBLIC_SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY/g" .env &&
+      sed -i "s/PRIVATE_SUPABASE_SERVICE_ROLE=.*/PRIVATE_SUPABASE_SERVICE_ROLE=$SUPABASE_SERVICE_ROLE/g" .env &&
+      cd ../classroomio-com &&
+      cd ../.. &&
+      pnpm dev
+
+ports:
+  - port: 3000
+    visibility: public
+    onOpen: open-browser
+  - port: 5173
+    visibility: public
+    onOpen: open-browser
+  - port: 5174
+    visibility: public
+    onOpen: open-browser
+  - port: 54321
+    visibility: public
+    onOpen: ignore
+  - port: 54323
+    visibility: public
+    onOpen: ignore
+  - port: 54324
+    visibility: public
+    onOpen: ignore
+```
+
+## Working in Gitpod
+
+### IDE Features
+
+Gitpod provides a full VS Code experience:
+
+- **File Explorer**: Browse and edit files
+- **Integrated Terminal**: Run commands
+- **Source Control**: Git integration for commits and pull requests
+- **Extensions**: VS Code extensions are pre-installed
+- **Debugging**: Full debugging support
+
+### Running Commands
+
+You can run any command in the Gitpod terminal just like on your local machine:
+
+```bash
+# Run specific app
+pnpm dev --filter=@cio/dashboard
+
+# Run tests
+pnpm test
+
+# Access Supabase
+supabase status
+```
+
+### Making Changes
+
+Workflow for making changes in Gitpod:
+
+1. **Edit files** using the built-in editor
+2. **See changes** with hot reload in the browser
+3. **Commit changes** using the Source Control tab
+4. **Push to your fork** directly from Gitpod
+5. **Create pull requests** from GitHub
+
+## Environment Variables
+
+### Automatic Configuration
+
+The Gitpod startup script automatically:
+
+- Copies `.env.example` to `.env`
+- Extracts Supabase credentials
+- Injects them into the `.env` files
+
+### Manual Updates
+
+If you need to add additional environment variables:
+
+1. Edit `apps/dashboard/.env` or `apps/api/.env`
+2. Add your variables
+3. Restart the relevant service
+
+<Callout type="warning">
+Environment variables in Gitpod are ephemeral. They're reset when the workspace is stopped.
+</Callout>
+
+## Benefits of Gitpod
+
+### No Local Setup Required
+
+- No need to install Node.js, Docker, or other dependencies
+- Works on any device with a browser
+- Consistent environment across all contributors
+
+### Fast Onboarding
+
+- New contributors can start coding immediately
+- No "it works on my machine" problems
+- Pre-configured with all necessary tools
+
+### Resource Efficient
+
+- Doesn't consume local machine resources
+- Powerful cloud machines for building and testing
+- Automatic workspace cleanup when not in use
+
+### Collaboration
+
+- Share workspace snapshots
+- Pair programming with shared workspaces
+- Easy to reproduce issues
+
+## Persistence
+
+### Workspace Snapshots
+
+Gitpod workspaces are temporary by default. To save your work:
+
+1. **Commit and push** your changes to Git
+2. **Create a snapshot** from the Gitpod menu
+3. **Pin the workspace** to prevent auto-deletion
+
+### Data Persistence
+
+Note that:
+
+- Git repositories persist
+- Uncommitted changes are lost when workspace is deleted
+- Database data is ephemeral (reset on new workspace)
+
+## Limitations
+
+### URL Differences
+
+- URLs are randomly generated for each workspace
+- Cannot use `localhost` in configuration
+- Need to update URLs when sharing with others
+
+### Free Tier Limits
+
+- 50 hours per month on free tier
+- Workspaces auto-delete after 14 days of inactivity
+- Limited to 4 parallel workspaces
+
+### Performance
+
+- Startup time: 1-3 minutes
+- Network latency compared to local development
+- Dependent on internet connection
+
+## Tips and Tricks
+
+### Prebuilds
+
+Gitpod is configured to create prebuilds:
+
+- On main branch pushes
+- On pull requests
+- Speeds up workspace creation
+
+### Browser Extension
+
+Install the [Gitpod browser extension](https://www.gitpod.io/docs/browser-extension) to:
+
+- Add "Open in Gitpod" button to GitHub
+- Quickly open repositories in Gitpod
+- Access Gitpod from any GitHub page
+
+### Keyboard Shortcuts
+
+Useful Gitpod shortcuts:
+
+- `Cmd/Ctrl + Shift + P`: Command palette
+- `Cmd/Ctrl + P`: Quick file open
+- `Cmd/Ctrl + \``: Toggle terminal
+
+## Troubleshooting
+
+### Workspace Not Starting
+
+If your workspace fails to start:
+
+1. Check the Gitpod status page
+2. Try creating a new workspace
+3. Report the issue on Discord
+
+### Services Not Running
+
+If services aren't running:
+
+1. Check the terminal output for errors
+2. Manually run `pnpm dev`
+3. Restart individual services
+
+### Port Not Accessible
+
+If you can't access a port:
+
+1. Check the PORTS tab
+2. Ensure the port visibility is "public"
+3. Try reopening the browser tab
+
+## Next Steps
+
+- [Login with demo accounts](/contributing/demo-accounts) to test the application
+- Access Supabase Studio via the PORTS tab
+- Start making your contributions!

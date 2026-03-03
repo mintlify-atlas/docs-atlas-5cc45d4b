@@ -1,0 +1,293 @@
+---
+title: Local Development
+description: Guide to running ClassroomIO locally for development.
+---
+
+## Prerequisites
+
+Before you start, ensure you have the following installed:
+
+- [Node.js](https://nodejs.org/) (Version: >=22.x)
+- [pnpm](https://pnpm.io/installation) - Package manager
+- [Supabase CLI](https://github.com/supabase/cli)
+- [Docker](https://docs.docker.com/engine/install/)
+
+## Initial Setup
+
+### 1. Clone the Repository
+
+Fork the repository and clone it to your local machine:
+
+```bash
+git clone https://github.com/YOUR_USERNAME/classroomio.git
+cd classroomio
+```
+
+### 2. Node Version Setup
+
+If your Node version doesn't meet the project requirements, use `nvm` (Node Version Manager):
+
+```bash
+nvm use
+```
+
+If the version isn't installed yet:
+
+```bash
+nvm install && nvm use
+```
+
+You can install nvm from [here](https://github.com/nvm-sh/nvm).
+
+### 3. Install Dependencies
+
+Install all project dependencies:
+
+```bash
+pnpm i
+```
+
+### 4. Environment Configuration
+
+Set up environment variables for the apps you'll be working with:
+
+- Go to `apps/dashboard` and `apps/api`
+- Duplicate the `.env.example` file and rename it to `.env`
+- Populate your `.env` files with the necessary variables
+
+For Supabase environment variables, see the [Supabase Setup](/contributing/supabase-setup) guide.
+
+## Running the Applications
+
+### Run All Projects
+
+To run all projects in development mode:
+
+```bash
+pnpm dev
+```
+
+This will start all applications:
+
+- **classroomio-com**: [http://localhost:5174](http://localhost:5174) - Landing page
+- **dashboard**: [http://localhost:5173](http://localhost:5173) - Main LMS application
+- **api**: [http://localhost:3002](http://localhost:3002) - Backend API service
+- **docs**: [http://localhost:3000](http://localhost:3000) - Documentation site
+
+### Run Specific Applications
+
+You can run individual projects using filter commands:
+
+<CodeGroup>
+
+```bash Dashboard
+pnpm dev --filter=@cio/dashboard
+```
+
+```bash API
+pnpm dev --filter=@cio/api
+```
+
+```bash Landing Page
+pnpm dev --filter=@cio/classroomio-com
+```
+
+```bash Docs
+pnpm dev --filter=@cio/docs
+```
+
+</CodeGroup>
+
+## Development Workflow
+
+### Hot Reload
+
+All applications support hot module replacement (HMR). Changes to your code will automatically reload in the browser:
+
+- **Dashboard & Landing Page**: Uses Vite's HMR for instant updates
+- **API**: Uses `tsx watch` for automatic server restarts
+- **Docs**: Next.js Fast Refresh for rapid iteration
+
+### Building for Production
+
+To build all projects:
+
+```bash
+pnpm build
+```
+
+To build a specific project:
+
+```bash
+pnpm build --filter=@cio/dashboard
+```
+
+### Production Preview
+
+After building, you can preview the production build:
+
+```bash
+pnpm start
+```
+
+For specific apps:
+
+```bash
+# Dashboard
+pnpm dashboard:start
+
+# API
+pnpm api:start
+```
+
+## Testing
+
+### Dashboard Tests (Jest)
+
+Run tests for the dashboard:
+
+```bash
+cd apps/dashboard
+pnpm test
+```
+
+Run tests in watch mode:
+
+```bash
+pnpm test:watch
+```
+
+### API Tests (Vitest)
+
+Run tests for the API:
+
+```bash
+cd apps/api
+pnpm test
+```
+
+Run tests with coverage:
+
+```bash
+pnpm test:coverage
+```
+
+### E2E Tests (Cypress)
+
+Run end-to-end tests:
+
+```bash
+pnpm ci
+```
+
+## Debugging
+
+### VS Code Debugging
+
+The project includes VS Code configuration for debugging:
+
+1. Set breakpoints in your code
+2. Use the VS Code debugger (F5) to start debugging
+3. For SvelteKit apps, you can attach to the running dev server
+
+### Server-Side Debugging
+
+For debugging the dashboard or API server-side code:
+
+```bash
+# Add --inspect flag for Node debugging
+node --inspect build
+```
+
+Then attach your debugger to the process.
+
+### Browser DevTools
+
+For client-side debugging:
+
+1. Open browser DevTools (F12)
+2. Use the Sources tab to set breakpoints
+3. Svelte components are mapped to their original source files for easier debugging
+
+### Supabase Studio Debugging
+
+To inspect database queries and data:
+
+1. Access Supabase Studio at [http://127.0.0.1:54323](http://127.0.0.1:54323)
+2. Use the Table Editor to view and modify data
+3. Use the SQL Editor to run custom queries
+4. Check the Logs for database errors
+
+## Code Quality
+
+### Linting
+
+Run ESLint to check for code issues:
+
+```bash
+pnpm lint
+```
+
+### Formatting
+
+Format code using Prettier:
+
+```bash
+pnpm format
+```
+
+### Editor Configuration
+
+The project includes VS Code settings that enable:
+
+- Format on save
+- Svelte syntax highlighting
+- TypeScript checking
+
+Ensure your editor respects the `.vscode/settings.json` configuration.
+
+## Project Structure
+
+The monorepo consists of these main applications:
+
+```
+classroomio/
+├── apps/
+│   ├── classroomio-com/  # Landing page (SvelteKit)
+│   ├── dashboard/        # Main LMS app (SvelteKit)
+│   ├── api/             # Backend service (Hono)
+│   └── docs/            # Documentation (Next.js)
+├── supabase/            # Database migrations and functions
+└── packages/            # Shared packages
+```
+
+## Common Issues
+
+### Port Already in Use
+
+If a port is already in use, you can either:
+
+1. Stop the process using that port
+2. Change the port in the respective app's configuration
+
+### Node Version Mismatch
+
+Ensure you're using Node.js version 22.x or higher:
+
+```bash
+node --version
+```
+
+### pnpm Installation Issues
+
+If you encounter issues with pnpm, try clearing the store:
+
+```bash
+pnpm clean:pnpm
+```
+
+## Next Steps
+
+- [Set up Supabase](/contributing/supabase-setup) for database access
+- [Login with demo accounts](/contributing/demo-accounts) to test the application
+- [Use Gitpod](/contributing/gitpod) for cloud-based development

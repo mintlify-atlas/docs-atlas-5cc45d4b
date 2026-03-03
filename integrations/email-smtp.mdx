@@ -1,0 +1,389 @@
+---
+title: Email (SMTP) Integration
+description: Configure email delivery for notifications and course communications
+---
+
+## Overview
+
+The SMTP email integration enables ClassroomIO to send transactional emails such as:
+
+- Course enrollment confirmations
+- Payment proof requests
+- Student notifications
+- Team member invitations
+- Course completion certificates
+
+<Note>
+This integration is optional. Without it, the system will function but email notifications will be disabled.
+</Note>
+
+## What It Enables
+
+With SMTP configured, ClassroomIO can send:
+
+- **Student notifications** - Enrollment confirmations, course updates
+- **Payment reminders** - Proof of payment requests for paid courses
+- **Team communications** - Invitations and role changes
+- **System emails** - Important updates and announcements
+
+## Prerequisites
+
+- An SMTP email server or service (see [Recommended Providers](#recommended-providers))
+- SMTP credentials (host, port, username, password)
+
+## Configuration
+
+<Steps>
+  <Step title="Choose an email provider">
+    Select an SMTP provider based on your needs:
+
+    - **Gmail** - Free for low volume (500 emails/day limit)
+    - **SendGrid** - 100 emails/day free tier, then paid
+    - **Mailgun** - 5,000 emails/month free trial
+    - **Amazon SES** - $0.10 per 1,000 emails
+    - **Postmark** - 100 emails/month free, then paid
+    - **Resend** - 3,000 emails/month free, then paid
+  </Step>
+
+  <Step title="Get SMTP credentials">
+    For each provider, you'll need:
+    - **SMTP Host** (e.g., `smtp.gmail.com`)
+    - **SMTP Port** (usually `465` for SSL or `587` for TLS)
+    - **Username** (often your email address)
+    - **Password** (app-specific password recommended)
+
+    See provider-specific guides below.
+  </Step>
+
+  <Step title="Add environment variables">
+    In your `apps/api/.env` file, add:
+
+    ```bash
+    SMTP_HOST=smtp.example.com
+    SMTP_PORT=465
+    SMTP_USER=your-email@example.com
+    SMTP_PASSWORD=your-app-password
+    ```
+
+    Optionally, set a custom sender:
+    ```bash
+    SMTP_SENDER=noreply@yourdomain.com
+    ```
+  </Step>
+
+  <Step title="Restart the API server">
+    ```bash
+    cd apps/api
+    npm run dev
+    ```
+  </Step>
+
+  <Step title="Test email delivery">
+    1. Enroll a student in a paid course
+    2. Check that the payment proof email is sent
+    3. Verify the email arrives in the inbox
+    4. Check spam folder if not received
+  </Step>
+</Steps>
+
+## Environment Variables
+
+| Variable | Required | Description | Example |
+|----------|----------|-------------|----------|
+| `SMTP_HOST` | Yes* | SMTP server hostname | `smtp.gmail.com` |
+| `SMTP_PORT` | Yes* | SMTP server port | `465` or `587` |
+| `SMTP_USER` | Yes* | SMTP username/email | `user@example.com` |
+| `SMTP_PASSWORD` | Yes* | SMTP password | `app-password-123` |
+| `SMTP_SENDER` | Optional | Custom sender email | `noreply@yourdomain.com` |
+
+*Required for email functionality
+
+## How It Works
+
+ClassroomIO uses Nodemailer to send emails via SMTP:
+
+```typescript apps/api/src/utils/email.ts
+import nodemailer from 'nodemailer';
+
+export const nodemailerTransporter = async (): Promise<Transporter | null> => {
+  if (!env.SMTP_HOST || !env.SMTP_PORT || !env.SMTP_USER || !env.SMTP_PASSWORD) {
+    console.error('SMTP configuration missing');
+    return null;
+  }
+
+  const transporter = nodemailer.createTransport({
+    host: env.SMTP_HOST,
+    port: parseInt(env.SMTP_PORT || '465', 10),
+    secure: true, // Use SSL
+    auth: {
+      user: env.SMTP_USER,
+      pass: env.SMTP_PASSWORD
+    }
+  });
+
+  await transporter.verify(); // Test connection
+  return transporter;
+};
+```
+
+### Email Example: Payment Proof Request
+
+When a student enrolls in a paid course:
+
+```typescript apps/dashboard/src/routes/api/email/course/student_prove_payment/+server.ts
+// Send email to student
+await sendEmail({
+  to: studentEmail,
+  subject: `Proof of Payment Required - ${courseName}`,
+  html: `
+    <h2>Welcome to ${courseName}!</h2>
+    <p>Please send your proof of payment to: <strong>${teacherEmail}</strong></p>
+  `
+});
+```
+
+## Recommended Providers
+
+### Gmail (Development/Testing)
+
+**Pros:** Free, easy setup  
+**Cons:** 500 emails/day limit, may flag as spam
+
+```bash
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_USER=your-email@gmail.com
+SMTP_PASSWORD=your-app-password
+```
+
+<Warning>
+**Important for Gmail:**
+1. Enable 2-factor authentication on your Google account
+2. Generate an [App Password](https://myaccount.google.com/apppasswords)
+3. Use the App Password, not your regular password
+</Warning>
+
+### SendGrid
+
+**Pros:** Reliable, good free tier  
+**Cons:** Requires email verification
+
+```bash
+SMTP_HOST=smtp.sendgrid.net
+SMTP_PORT=587
+SMTP_USER=apikey
+SMTP_PASSWORD=your-sendgrid-api-key
+```
+
+1. Sign up at [sendgrid.com](https://sendgrid.com)
+2. Create an API key with Mail Send permissions
+3. Use `apikey` as username and your API key as password
+
+### Mailgun
+
+**Pros:** Developer-friendly, good deliverability  
+**Cons:** Requires domain verification
+
+```bash
+SMTP_HOST=smtp.mailgun.org
+SMTP_PORT=587
+SMTP_USER=postmaster@yourdomain.com
+SMTP_PASSWORD=your-mailgun-password
+```
+
+1. Sign up at [mailgun.com](https://mailgun.com)
+2. Add and verify your domain
+3. Get SMTP credentials from domain settings
+
+### Amazon SES
+
+**Pros:** Very affordable, highly scalable  
+**Cons:** Initial "sandbox" mode requires verification
+
+```bash
+SMTP_HOST=email-smtp.us-east-1.amazonaws.com
+SMTP_PORT=587
+SMTP_USER=your-aws-access-key
+SMTP_PASSWORD=your-smtp-password
+```
+
+1. Enable SES in your AWS account
+2. Generate SMTP credentials
+3. Request production access to leave sandbox mode
+
+### Resend (Recommended for Production)
+
+**Pros:** Modern API, generous free tier, great deliverability  
+**Cons:** Relatively new service
+
+```bash
+SMTP_HOST=smtp.resend.com
+SMTP_PORT=587
+SMTP_USER=resend
+SMTP_PASSWORD=re_your_api_key
+```
+
+1. Sign up at [resend.com](https://resend.com)
+2. Verify your domain
+3. Create an API key
+4. Use `resend` as username
+
+## Port Selection
+
+- **Port 465** - SMTP over SSL (implicit TLS)
+- **Port 587** - SMTP with STARTTLS (explicit TLS) - **Recommended**
+- **Port 25** - Unencrypted SMTP - **Not recommended**
+
+<Note>
+Port 587 with STARTTLS is the modern standard and works with most providers.
+</Note>
+
+## Security Best Practices
+
+<Warning>
+**Never commit SMTP credentials to version control.** Always use environment variables.
+</Warning>
+
+### Recommendations
+
+1. **Use app-specific passwords** - Don't use your main email password
+2. **Enable 2FA** - On your email account for added security
+3. **Rotate credentials** - Change passwords regularly
+4. **Use dedicated email accounts** - Don't use personal email for system notifications
+5. **Monitor sending** - Watch for unusual activity
+6. **Implement rate limiting** - Prevent abuse of email endpoints
+7. **Verify recipients** - Validate email addresses before sending
+
+## Domain Authentication (SPF, DKIM, DMARC)
+
+For production deployments, configure email authentication:
+
+### SPF (Sender Policy Framework)
+
+Add a TXT record to your domain:
+```
+v=spf1 include:_spf.google.com ~all
+```
+(Adjust for your provider)
+
+### DKIM (DomainKeys Identified Mail)
+
+Your email provider will give you DKIM records to add to DNS.
+
+### DMARC (Domain-based Message Authentication)
+
+Add a TXT record for `_dmarc.yourdomain.com`:
+```
+v=DMARC1; p=quarantine; rua=mailto:dmarc@yourdomain.com
+```
+
+<Note>
+Proper domain authentication significantly improves email deliverability and reduces spam classification.
+</Note>
+
+## Troubleshooting
+
+### Emails not sending
+
+1. Check SMTP credentials are correct
+2. Verify SMTP server is reachable (firewall/network)
+3. Check server logs for error messages
+4. Test SMTP connection with a tool like [SMTP Diag Tool](https://www.gmass.co/smtp-test)
+
+### Emails going to spam
+
+1. Configure SPF, DKIM, and DMARC records
+2. Use a dedicated IP address (for high volume)
+3. Maintain good sender reputation
+4. Avoid spam trigger words in subject lines
+5. Include unsubscribe links
+6. Warm up new domains/IPs gradually
+
+### Authentication errors
+
+- **Gmail:** Ensure you're using an App Password, not your regular password
+- **2FA enabled:** Generate an app-specific password
+- **Wrong credentials:** Double-check username and password
+- **Expired password:** Some providers expire credentials
+
+### Connection timeout
+
+- Verify the correct port (587 or 465)
+- Check if firewall blocks outgoing SMTP connections
+- Some hosts block port 25 - use 587 instead
+- Try alternative SMTP host if provider offers multiple
+
+### Rate limit exceeded
+
+- Check provider's daily/hourly sending limits
+- Implement queuing for bulk emails
+- Upgrade to a higher tier plan
+- Use a dedicated SMTP service for high volume
+
+## Testing Email Configuration
+
+You can test SMTP configuration manually:
+
+```bash
+# Install swaks (SMTP test tool)
+apt-get install swaks
+
+# Test connection
+swaks --to recipient@example.com \
+  --from sender@yourdomain.com \
+  --server smtp.example.com:587 \
+  --auth LOGIN \
+  --auth-user your-username \
+  --auth-password your-password \
+  --tls
+```
+
+## Alternative: Zoho Mail
+
+ClassroomIO also has built-in support for Zoho ZeptoMail (used in cloud version):
+
+```typescript apps/api/src/utils/email.ts
+import { SendMailClient } from 'zeptomail';
+
+export const zohoClient = new SendMailClient({
+  url: 'api.zeptomail.eu/',
+  token: env.ZOHO_TOKEN!
+});
+```
+
+If you prefer Zoho:
+1. Sign up at [zeptomail.zoho.com](https://www.zoho.com/zeptomail/)
+2. Get your API token
+3. Set `ZOHO_TOKEN` environment variable
+
+## Monitoring and Logs
+
+ClassroomIO logs email operations:
+
+```typescript
+if (!transporter) {
+  console.error('SMTP configuration missing');
+  return null;
+}
+
+await transporter.verify();
+console.log('SMTP transporter verified successfully');
+```
+
+Check your API server logs for:
+- Connection errors
+- Authentication failures
+- Send confirmations
+- Delivery status
+
+## Production Checklist
+
+- [ ] Domain authentication (SPF, DKIM, DMARC) configured
+- [ ] Using a dedicated email service (not Gmail)
+- [ ] SMTP credentials stored securely in environment variables
+- [ ] Sender email matches verified domain
+- [ ] Unsubscribe links included in marketing emails
+- [ ] Rate limiting implemented
+- [ ] Monitoring and alerting set up
+- [ ] Email templates tested across clients (Gmail, Outlook, etc.)
+- [ ] Spam score checked with tools like Mail Tester

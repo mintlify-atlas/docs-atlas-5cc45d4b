@@ -1,0 +1,416 @@
+---
+title: 'Custom Domain Setup'
+description: 'Configure custom domains for your ClassroomIO instance'
+---
+
+## Overview
+
+ClassroomIO supports custom domains, allowing you to host your learning platform on your own domain (e.g., `learn.yourcompany.com` or `academy.yourdomain.com`).
+
+## Architecture
+
+ClassroomIO's domain setup consists of:
+
+1. **Main Application Domain**: Where your dashboard is hosted (e.g., `app.classroomio.com`)
+2. **Custom Organization Domains**: Unique domains for each organization (e.g., `acme.classroomio.com` or `learn.acme.com`)
+
+## Database Schema
+
+Custom domain support is built into the database. The `organization` table includes:
+
+```sql
+-- Custom domain fields
+customDomain TEXT UNIQUE;              -- The custom domain
+isCustomDomainVerified BOOLEAN;        -- Verification status
+customCode TEXT;                       -- Custom code/scripts
+favicon TEXT;                          -- Custom favicon URL
+```
+
+## Prerequisites
+
+- Domain name registered
+- DNS access for your domain
+- ClassroomIO instance running
+- SSL certificate (automatic with most platforms)
+
+## Environment Variables
+
+### Basic Domain Configuration
+
+<ParamField path="PRIVATE_APP_HOST" type="string" required>
+  Your primary domain without protocol or subdomain.
+  
+  **Example**: `classroomio.com`
+</ParamField>
+
+<ParamField path="PRIVATE_APP_SUBDOMAINS" type="string" required>
+  The subdomain for your main dashboard.
+  
+  **Example**: `app` (results in `app.classroomio.com`)
+</ParamField>
+
+### Vercel Integration (Optional)
+
+If you're using Vercel and want automatic domain verification:
+
+<ParamField path="TEAM_ID_VERCEL" type="string">
+  Your Vercel team ID.
+  
+  Find in: Vercel Dashboard → Settings → General
+</ParamField>
+
+<ParamField path="PROJECT_ID_VERCEL" type="string">
+  Your Vercel project ID.
+  
+  Find in: Vercel Project → Settings → General
+</ParamField>
+
+<ParamField path="AUTH_BEARER_TOKEN" type="string">
+  Vercel API authentication token.
+  
+  Create at: Vercel Account Settings → Tokens
+</ParamField>
+
+## DNS Configuration
+
+### For Main Application Domain
+
+#### Option 1: Using Subdomain (Recommended)
+
+If hosting on `app.yourdomain.com`:
+
+```dns
+Type: CNAME
+Name: app
+Value: your-deployment.vercel.app (or your server IP/domain)
+TTL: 3600
+```
+
+#### Option 2: Using Root Domain
+
+If hosting on `yourdomain.com`:
+
+```dns
+Type: A
+Name: @
+Value: your-server-ip
+TTL: 3600
+
+# Or if your provider supports ALIAS/ANAME
+Type: ALIAS
+Name: @
+Value: your-deployment.vercel.app
+```
+
+### For Organization Custom Domains
+
+Each organization can have its own custom domain:
+
+```dns
+Type: CNAME
+Name: learn (or @ for root domain)
+Value: your-main-domain.com
+TTL: 3600
+```
+
+## Setup Process
+
+### Step 1: Configure Main Domain
+
+1. Set environment variables:
+
+```bash .env
+PRIVATE_APP_HOST=yourdomain.com
+PRIVATE_APP_SUBDOMAINS=app
+```
+
+2. Add DNS records (see above)
+
+3. Wait for DNS propagation (can take up to 48 hours, usually much faster)
+
+4. Restart your application
+
+### Step 2: Enable Custom Domains for Organizations
+
+1. Log in as an organization admin
+
+2. Navigate to **Settings** → **Custom Domain**
+
+3. Enter your custom domain:
+   ```
+   learn.yourcompany.com
+   ```
+
+4. The system will provide DNS instructions
+
+5. Add the DNS records to your domain provider
+
+6. Click "Verify Domain"
+
+7. Once verified, the `isCustomDomainVerified` flag is set to `true`
+
+### Step 3: SSL Configuration
+
+SSL certificates are typically handled automatically by your hosting platform:
+
+- **Vercel**: Automatic SSL for all domains
+- **Docker/Self-hosted**: Use Let's Encrypt with Nginx/Caddy
+- **Cloud Platforms**: Use platform SSL (AWS ACM, Cloudflare, etc.)
+
+## Platform-Specific Guides
+
+### Vercel Deployment
+
+1. Add domain in Vercel Dashboard:
+   - Go to your project
+   - **Settings** → **Domains**
+   - Add `app.yourdomain.com`
+
+2. Configure environment variables:
+
+```bash
+PRIVATE_APP_HOST=yourdomain.com
+PRIVATE_APP_SUBDOMAINS=app
+TEAM_ID_VERCEL=team_xxx
+PROJECT_ID_VERCEL=prj_xxx
+AUTH_BEARER_TOKEN=xxx
+```
+
+3. Redeploy your application
+
+### Docker Deployment
+
+Use a reverse proxy like Nginx or Caddy:
+
+#### Nginx Configuration
+
+```nginx nginx.conf
+server {
+    listen 80;
+    server_name app.yourdomain.com;
+    return 301 https://$server_name$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    server_name app.yourdomain.com;
+
+    ssl_certificate /etc/ssl/certs/yourdomain.crt;
+    ssl_certificate_key /etc/ssl/private/yourdomain.key;
+
+    location / {
+        proxy_pass http://localhost:3082;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+
+server {
+    listen 443 ssl http2;
+    server_name *.yourdomain.com;
+
+    ssl_certificate /etc/ssl/certs/wildcard.yourdomain.crt;
+    ssl_certificate_key /etc/ssl/private/wildcard.yourdomain.key;
+
+    location / {
+        proxy_pass http://localhost:3082;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+```
+
+#### Caddy Configuration
+
+```caddyfile Caddyfile
+app.yourdomain.com {
+    reverse_proxy localhost:3082
+}
+
+*.yourdomain.com {
+    reverse_proxy localhost:3082
+}
+```
+
+Caddy automatically handles SSL certificates via Let's Encrypt.
+
+### Other Platforms
+
+- **AWS**: Use CloudFront + ALB with ACM certificates
+- **Google Cloud**: Use Cloud Load Balancer with managed SSL
+- **Azure**: Use Application Gateway with SSL certificates
+- **DigitalOcean**: Use App Platform or managed load balancer
+
+## Wildcard Domains
+
+To support multiple organization subdomains (e.g., `org1.yourdomain.com`, `org2.yourdomain.com`):
+
+### DNS Configuration
+
+```dns
+Type: CNAME
+Name: *
+Value: your-deployment.vercel.app
+TTL: 3600
+```
+
+### SSL Certificate
+
+You'll need a wildcard SSL certificate:
+- **Vercel**: Automatically handles wildcard certificates
+- **Let's Encrypt**: Request wildcard cert with DNS challenge
+- **Commercial SSL**: Purchase wildcard certificate
+
+## Custom Branding
+
+### Custom Favicon
+
+Organizations can set a custom favicon:
+
+```typescript
+// Update organization
+const { data, error } = await supabase
+  .from('organization')
+  .update({ 
+    favicon: 'https://yourdomain.com/favicon.ico'
+  })
+  .eq('id', organizationId);
+```
+
+### Custom Scripts
+
+Add custom tracking or analytics code:
+
+```typescript
+// Update organization
+const { data, error } = await supabase
+  .from('organization')
+  .update({ 
+    customCode: '<script>/* Your custom code */</script>'
+  })
+  .eq('id', organizationId);
+```
+
+## Verification Process
+
+When an organization adds a custom domain:
+
+1. Domain is saved with `isCustomDomainVerified = false`
+2. User adds DNS records
+3. Verification checks:
+   - DNS resolution
+   - CNAME points to correct target
+   - HTTP/HTTPS accessibility
+4. On success: `isCustomDomainVerified = true`
+5. Organization can now use custom domain
+
+## Troubleshooting
+
+### Domain Not Resolving
+
+1. **Check DNS propagation**:
+   ```bash
+   dig app.yourdomain.com
+   nslookup app.yourdomain.com
+   ```
+
+2. **Verify DNS records** in your provider's dashboard
+
+3. **Wait for propagation** (up to 48 hours, usually < 1 hour)
+
+### SSL Certificate Errors
+
+1. **For Vercel**: 
+   - Check domain is added in Vercel dashboard
+   - Verify DNS is correctly configured
+   - Wait for automatic SSL provisioning
+
+2. **For self-hosted**:
+   - Verify certificate paths in Nginx/Caddy config
+   - Check certificate expiration
+   - Ensure certificate matches domain
+
+3. **Test SSL**:
+   ```bash
+   curl -vI https://app.yourdomain.com
+   ```
+
+### Custom Domain Not Verified
+
+1. **Check database**:
+   ```sql
+   SELECT "customDomain", "isCustomDomainVerified" 
+   FROM organization 
+   WHERE id = 'your-org-id';
+   ```
+
+2. **Verify DNS** points to correct target
+
+3. **Check application logs** for verification errors
+
+4. **Manually verify**:
+   ```bash
+   curl -H "Host: custom.domain.com" http://your-server
+   ```
+
+### Subdomain Conflicts
+
+- Ensure wildcard (*) DNS doesn't conflict with specific records
+- Specific records take precedence over wildcard
+- Test each subdomain individually
+
+## Security Considerations
+
+1. **Always use HTTPS** - Never serve over plain HTTP in production
+2. **Validate domains** before setting as custom domain
+3. **Rate limit** verification attempts
+4. **Monitor** for malicious domain configurations
+5. **Set HSTS headers** for additional security:
+   ```nginx
+   add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+   ```
+
+## Testing
+
+### Local Testing
+
+Add entries to `/etc/hosts` (Unix) or `C:\Windows\System32\drivers\etc\hosts` (Windows):
+
+```
+127.0.0.1 app.yourdomain.local
+127.0.0.1 org1.yourdomain.local
+```
+
+Then access `http://app.yourdomain.local:3082`
+
+### Production Testing
+
+1. **DNS Check**:
+   ```bash
+   dig app.yourdomain.com
+   ```
+
+2. **SSL Check**:
+   ```bash
+   curl -vI https://app.yourdomain.com
+   ```
+
+3. **Application Check**:
+   - Open browser to `https://app.yourdomain.com`
+   - Verify page loads correctly
+   - Check browser console for errors
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Environment Variables" icon="gear" href="/self-hosting/environment-variables">
+    Review all configuration options
+  </Card>
+  <Card title="Docker Setup" icon="docker" href="/self-hosting/docker">
+    Deploy your instance
+  </Card>
+</CardGroup>

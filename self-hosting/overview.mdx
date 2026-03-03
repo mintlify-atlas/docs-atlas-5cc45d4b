@@ -1,0 +1,82 @@
+---
+title: Self-Hosting Overview
+description: Learn about self-hosting ClassroomIO and why you might want to run your own instance
+---
+
+## Why Self-Host ClassroomIO?
+
+ClassroomIO is fully open source, giving you the freedom to deploy and manage your own instance. Self-hosting provides complete control over your learning management system and data.
+
+### Benefits of Self-Hosting
+
+- **Data Ownership**: Keep all student data, course materials, and content on your own infrastructure
+- **Privacy & Compliance**: Meet specific regulatory requirements by controlling where data is stored
+- **Customization**: Modify the source code to fit your organization's unique needs
+- **Cost Control**: Avoid recurring subscription fees for large-scale deployments
+- **Independence**: No reliance on third-party cloud services or vendor lock-in
+
+### Considerations
+
+Before self-hosting, consider the following:
+
+- **Technical Expertise**: You'll need familiarity with Node.js, Docker, and database management
+- **Infrastructure Costs**: You're responsible for server costs, backups, and maintenance
+- **Updates & Security**: You'll need to manually update the application and apply security patches
+- **Support**: Community support is available, but you won't have dedicated cloud support
+
+## High-Level Architecture
+
+ClassroomIO is built as a monorepo containing multiple applications:
+
+### Core Components
+
+1. **Dashboard** (`apps/dashboard`)
+   - The main learning management system interface
+   - Built with SvelteKit
+   - Runs on port 3082 (production) or 5173 (development)
+   - Mobile-first responsive design
+
+2. **API Service** (`apps/api`)
+   - Handles PDF generation and video processing
+   - Manages email notifications
+   - Runs on port 3081 (production) or 3002 (development)
+
+3. **Landing Page** (`apps/classroomio-com`)
+   - Marketing website
+   - Runs on port 5174 (development)
+
+4. **Documentation** (`apps/docs`)
+   - Official documentation site
+   - Runs on port 3000 (development)
+
+### Technology Stack
+
+- **Frontend Framework**: SvelteKit
+- **Database & Authentication**: Supabase (PostgreSQL)
+- **Styling**: TailwindCSS
+- **Monorepo Management**: Turbo + pnpm
+- **Containerization**: Docker
+
+### Data Flow
+
+```
+User → Dashboard (SvelteKit) → Supabase (Database/Auth)
+                              ↓
+                         API Service → External Services
+                                       (Email, Storage, AI)
+```
+
+The dashboard communicates directly with Supabase for database operations and authentication. The API service handles resource-intensive operations like PDF generation, video processing, and email delivery.
+
+## Deployment Options
+
+You can deploy ClassroomIO in several ways:
+
+- **Local Development**: Run all services locally using Supabase CLI
+- **Docker Containers**: Use the provided Dockerfiles for containerized deployment
+- **Cloud Providers**: Deploy to any Node.js-compatible hosting platform
+- **Kubernetes**: Scale with container orchestration for large deployments
+
+<Note>
+For production deployments, you'll need to set up a managed Supabase instance or self-host Supabase alongside ClassroomIO.
+</Note>

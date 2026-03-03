@@ -1,0 +1,386 @@
+---
+title: Payment Providers
+description: Accept payments for paid courses using Stripe, Lemon Squeezy, or custom payment links
+---
+
+## Overview
+
+ClassroomIO supports flexible payment integration for monetizing your courses. You can use:
+
+- **Lemon Squeezy** - Built-in webhook integration (cloud version)
+- **Stripe** - Popular payment gateway (via payment links)
+- **Custom payment links** - Any payment provider of your choice
+- **Manual payment** - Bank transfer, PayPal, or other methods
+
+<Note>
+Payment integration is completely optional. ClassroomIO works great for free courses without any payment setup.
+</Note>
+
+## What It Enables
+
+With payment configuration:
+
+- **Monetize courses** - Charge for course access
+- **Flexible pricing** - Set custom prices per course
+- **Currency support** - USD, NGN, and more
+- **Discounts** - Offer percentage-based discounts
+- **Payment verification** - Manual or automated enrollment
+- **Completion rewards** - Offer gifts for course completion
+
+## Payment Flow
+
+1. Instructor sets course price and payment link
+2. Student enrolls in paid course
+3. Student is redirected to payment page
+4. After payment, student sends proof to instructor
+5. Instructor verifies and grants access manually
+
+<Note>
+The self-hosted version uses a manual payment verification flow. The cloud version has automated webhook integration with Lemon Squeezy.
+</Note>
+
+## Configuration
+
+<Steps>
+  <Step title="Choose a payment provider">
+    Select based on your needs:
+
+    **Lemon Squeezy** (Recommended)
+    - Merchant of record (handles taxes, VAT)
+    - Low fees (5% + 50¢)
+    - Built-in webhook support (cloud version)
+    - No separate business entity needed
+
+    **Stripe**
+    - Industry standard
+    - 2.9% + 30¢ per transaction
+    - Requires business verification
+    - Create payment links in Stripe Dashboard
+
+    **PayPal**
+    - Widely recognized
+    - Good for international payments
+    - Create payment buttons/links
+
+    **Custom/Manual**
+    - Bank transfer
+    - Cryptocurrency
+    - Any other method
+  </Step>
+
+  <Step title="Set up course pricing">
+    1. Navigate to your course in ClassroomIO
+    2. Go to **Landing Page** → **Pricing**
+    3. Configure:
+       - **Currency** (USD, NGN, etc.)
+       - **Cost** (price in selected currency)
+       - **Payment Link** (URL to payment page)
+       - **Discount** (optional percentage off)
+  </Step>
+
+  <Step title="Create payment link">
+    Depending on your provider:
+
+    **For Stripe:**
+    1. Log in to [Stripe Dashboard](https://dashboard.stripe.com)
+    2. Go to **Products** → **Add product**
+    3. Create product for your course
+    4. Click **Create payment link**
+    5. Copy the payment link URL
+
+    **For Lemon Squeezy:**
+    1. Log in to [Lemon Squeezy](https://lemonsqueezy.com)
+    2. Create a product
+    3. Go to **Checkout** → **Get checkout link**
+    4. Copy the checkout URL
+
+    **For PayPal:**
+    1. Use [PayPal Payment Buttons](https://www.paypal.com/buttons)
+    2. Create a button for your course
+    3. Get the payment link
+  </Step>
+
+  <Step title="Add payment link to course">
+    In ClassroomIO course settings:
+
+    ```
+    Payment Link: https://buy.stripe.com/your-payment-link
+    ```
+
+    Or:
+    ```
+    Payment Link: https://yourstore.lemonsqueezy.com/checkout/buy/...
+    ```
+  </Step>
+
+  <Step title="Configure email notifications">
+    Ensure [SMTP is configured](/integrations/email-smtp) to send payment proof request emails automatically.
+  </Step>
+
+  <Step title="Test the payment flow">
+    1. Create a test course with a price
+    2. Add a test payment link
+    3. Enroll a test student
+    4. Verify email is sent with payment instructions
+    5. Test the payment link
+  </Step>
+</Steps>
+
+## Course Pricing Configuration
+
+In the course editor (Landing Page → Pricing), you can set:
+
+```typescript apps/dashboard/src/lib/components/CourseLandingPage/components/Editor/PricingForm.svelte
+// Currency selection
+<Select labelText="Currency" bind:selected={course.currency}>
+  <SelectItem value="NGN" />
+  <SelectItem value="USD" />
+</Select>
+
+// Price
+<TextField
+  label="Cost"
+  type="number"
+  bind:value={course.cost}
+/>
+
+// Payment link (Stripe, Lemon Squeezy, or any provider)
+<TextField
+  label="Payment Link"
+  helperMessage="Stripe, Lemon Squeezy or any payment link"
+  bind:value={paymentLink}
+/>
+```
+
+## Payment Verification Flow
+
+### Student Experience
+
+1. Student clicks "Enroll" on a paid course
+2. Payment modal appears with:
+   - Course price
+   - Form to enter full name and email
+3. Student clicks "Next" → redirected to payment link
+4. After payment, student receives email:
+
+```html
+<h2>Welcome to [Course Name]!</h2>
+<p>Please send your proof of payment to: <strong>[instructor@email.com]</strong>, in order to join the course.</p>
+```
+
+### Instructor Experience
+
+1. Receive proof of payment from student (email, screenshot, etc.)
+2. Verify the payment in your payment provider dashboard
+3. Manually approve student enrollment in ClassroomIO
+4. Student gains access to course content
+
+<Warning>
+**Manual verification required:** The self-hosted version requires instructors to manually verify payments and approve enrollments. Automated webhook integration is only available in the cloud version.
+</Warning>
+
+## Lemon Squeezy Integration (Cloud Version)
+
+The cloud version of ClassroomIO has built-in Lemon Squeezy webhook integration:
+
+```bash apps/dashboard/.env.example
+LEMON_SQUEEZY_API_KEY=
+LEMON_SQUEEZY_STORE_ID=
+LEMON_SQUEEZY_WEBHOOK_SECRET=
+```
+
+<Note>
+**Self-hosted users:** These environment variables are for the cloud version only. For self-hosted instances, use payment links and manual verification.
+</Note>
+
+To set up Lemon Squeezy webhooks (cloud version):
+
+1. Get API key from Lemon Squeezy Settings
+2. Get Store ID from your store settings
+3. Create a webhook pointing to your ClassroomIO instance
+4. Copy the webhook secret
+5. Add all three to environment variables
+6. Restart application
+
+## Supported Currencies
+
+Currently supported:
+- **USD** - US Dollar
+- **NGN** - Nigerian Naira
+
+To add more currencies, update:
+
+```svelte apps/dashboard/src/lib/components/CourseLandingPage/components/Editor/PricingForm.svelte
+<Select labelText="Currency" bind:selected={course.currency}>
+  <SelectItem value="NGN" />
+  <SelectItem value="USD" />
+  <SelectItem value="EUR" />  <!-- Add more currencies -->
+  <SelectItem value="GBP" />
+</Select>
+```
+
+## Discount Configuration
+
+Offer percentage-based discounts:
+
+1. Enable "Show Discount" toggle
+2. Set discount percentage (e.g., 20 for 20% off)
+3. Displayed price = Original price - (Original price × Discount %)
+
+```typescript
+const discountedPrice = course.cost - (course.cost * (discount / 100));
+```
+
+## Free Courses
+
+To make a course free:
+- Set **Cost** to `0`
+- Payment link field will be hidden
+- Students can enroll directly without payment
+
+```typescript apps/dashboard/src/lib/utils/functions/course.ts
+export const isCourseFree = (cost: number) => {
+  return cost === 0 || !cost;
+};
+```
+
+## Completion Rewards
+
+Offer gifts/rewards for course completion:
+
+1. Enable "Gift on Completion" toggle
+2. Add reward description (supports rich text)
+3. Displayed on course landing page
+4. Can include:
+   - Certificates
+   - Bonus materials
+   - Discount codes
+   - Future course access
+
+## Payment Provider Comparison
+
+| Provider | Fees | Setup Difficulty | Webhook Support | Best For |
+|----------|------|------------------|-----------------|----------|
+| **Lemon Squeezy** | 5% + 50¢ | Easy | Yes (cloud) | Course creators, digital products |
+| **Stripe** | 2.9% + 30¢ | Medium | Possible (custom) | Established businesses |
+| **PayPal** | 2.9% + 30¢ | Easy | Possible (custom) | International payments |
+| **Manual** | Varies | Easy | No | Small scale, trust-based |
+
+## Security Best Practices
+
+<Warning>
+**Never store payment credentials in your ClassroomIO database.** Always use payment links that redirect to the payment provider's secure checkout.
+</Warning>
+
+- Use HTTPS for all payment-related pages
+- Never handle credit card data directly
+- Use payment links from trusted providers
+- Verify webhook signatures (cloud version)
+- Keep webhook secrets secure
+- Log all payment-related events
+- Implement fraud detection if needed
+
+## Troubleshooting
+
+### Payment link not appearing
+
+- Ensure course cost is greater than 0
+- Check that payment link field has a valid URL
+- Verify course is saved after adding payment link
+
+### Email not sent after enrollment
+
+- Verify [SMTP is configured](/integrations/email-smtp)
+- Check API server logs for email errors
+- Test SMTP connection manually
+- Check spam folder
+
+### Students can't access after payment
+
+- Manual verification is required in self-hosted version
+- Instructor must approve enrollment manually
+- Check student enrollment status in admin panel
+
+### Webhook not working (cloud version)
+
+- Verify webhook secret is correct
+- Check webhook URL is publicly accessible
+- Review webhook logs in Lemon Squeezy dashboard
+- Ensure all environment variables are set
+
+## Automated Payment Processing (Advanced)
+
+To implement automated payment verification in self-hosted version:
+
+1. **Choose a provider with webhooks** (Stripe, Paddle, etc.)
+2. **Create a webhook endpoint** in your ClassroomIO instance
+3. **Verify webhook signatures** for security
+4. **Auto-approve enrollments** when payment is confirmed
+
+Example webhook structure:
+
+```typescript
+// apps/api/src/routes/webhooks/stripe.ts
+export async function POST({ request }) {
+  const signature = request.headers.get('stripe-signature');
+  const payload = await request.text();
+  
+  // Verify webhook signature
+  const event = stripe.webhooks.constructEvent(
+    payload,
+    signature,
+    webhookSecret
+  );
+  
+  if (event.type === 'checkout.session.completed') {
+    // Auto-approve student enrollment
+    await approveEnrollment(event.data.object.metadata.studentId);
+  }
+  
+  return new Response('OK');
+}
+```
+
+<Note>
+Implementing automated webhooks requires development work and is not included in the default self-hosted version.
+</Note>
+
+## Tax Handling
+
+- **Lemon Squeezy** - Acts as merchant of record, handles all tax compliance
+- **Stripe** - You are responsible for tax compliance
+- **Manual** - You must handle tax collection yourself
+
+Consult with a tax professional for your specific situation.
+
+## Analytics and Reporting
+
+Payment tracking is currently hardcoded:
+
+```typescript apps/dashboard/src/routes/api/analytics/dash/+server.ts
+analytics.revenue = 0; // Hardcode until we implement payment
+```
+
+For production use, consider:
+- Integrating with payment provider's reporting API
+- Building custom analytics dashboard
+- Exporting transaction data regularly
+- Using third-party analytics (e.g., ChartMogul)
+
+## Future Enhancements
+
+Planned payment features:
+- Subscription-based course access
+- One-time vs recurring payments
+- Course bundles/packages
+- Automated revenue analytics
+- Multi-currency pricing
+- Dynamic pricing
+- Affiliate system
+
+## Additional Resources
+
+- [Stripe Payment Links](https://stripe.com/payments/payment-links)
+- [Lemon Squeezy Docs](https://docs.lemonsqueezy.com/)
+- [PayPal Checkout](https://developer.paypal.com/docs/checkout/)
+- [Email SMTP Setup](/integrations/email-smtp)

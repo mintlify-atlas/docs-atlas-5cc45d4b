@@ -1,0 +1,291 @@
+---
+title: Translations
+description: Guide to adding and managing translations in ClassroomIO.
+---
+
+## Overview
+
+ClassroomIO supports multiple languages to provide an inclusive learning experience for users worldwide. The platform uses the `@sveltekit-i18n` package for internationalization (i18n).
+
+## Supported Languages
+
+Currently supported languages:
+
+- **en** - English (base language)
+- **es** - Spanish
+- **fr** - French
+- **de** - German
+- **pt** - Portuguese
+- **hi** - Hindi
+- **pl** - Polish
+- **ru** - Russian
+- **vi** - Vietnamese
+- **da** - Danish
+
+## Translation Files Location
+
+All translation files are located in:
+
+```
+apps/dashboard/src/lib/utils/translations/
+├── en.json  # English (source)
+├── es.json  # Spanish
+├── fr.json  # French
+├── de.json  # German
+├── pt.json  # Portuguese
+├── hi.json  # Hindi
+├── pl.json  # Polish
+├── ru.json  # Russian
+├── vi.json  # Vietnamese
+└── da.json  # Danish
+```
+
+## Adding New Translations
+
+### Step 1: Get Your RapidAPI Key
+
+To use the automatic translation script, you need a RapidAPI key:
+
+1. Navigate to [https://rapidapi.com/hub](https://rapidapi.com/hub)
+2. Sign up using your GitHub account or email
+3. Search for "Google Translate" and click on the "Pricing" tab
+4. Choose a subscription plan (free tier available)
+5. Return to the "Endpoints" tab
+6. Find your API key in the "headers" object under "X-RapidAPI-Key"
+7. Add it to your `.env` file in `/apps/dashboard`:
+
+```bash
+RAPID_API_KEY=your_api_key_here
+```
+
+### Step 2: Update the English File
+
+All translations start with the English file (`en.json`). This is the source of truth for all translations.
+
+1. Open `apps/dashboard/src/lib/utils/translations/en.json`
+2. Add your translation key with the English text:
+
+```json
+{
+  "tabs": {
+    "profile": "Profile",
+    "landing_page": "Landing Page"
+  },
+  "verify_email_modal": {
+    "heading": "Verify your Email",
+    "sent_verification": "We've sent a verification email to",
+    "to_confirm": "to confirm the validity of the email provided."
+  }
+}
+```
+
+### Step 3: Use Translations in Your Code
+
+Import and use the translation function in your Svelte components:
+
+```svelte
+<script lang="ts">
+  import { t } from '$lib/utils/functions/translations';
+</script>
+
+<p>{$t('tabs.profile')}</p>
+<h1>{$t('verify_email_modal.heading')}</h1>
+```
+
+**Note:** `$t()` returns a string. Use dot notation to access nested translation keys.
+
+### Step 4: Run the Translation Script
+
+Once you've updated the English file, run the automatic translation script to update all other language files:
+
+```bash
+cd apps/dashboard
+pnpm run script:translate
+```
+
+This script will:
+- Detect missing translations in all language files
+- Automatically translate them using the Google Translate API
+- Update all language files with the new translations
+
+## Translation File Structure
+
+Translations are organized hierarchically for better organization:
+
+```json
+{
+  "email_verification": {
+    "errors": {
+      "invalid_token": {
+        "title": "Invalid Verification Link",
+        "message": "This verification link is invalid or malformed."
+      },
+      "token_expired": {
+        "title": "Verification Link Expired",
+        "message": "This verification link has expired for security reasons."
+      }
+    },
+    "actions": {
+      "request_new": "Request New Verification Email",
+      "contact_support": "Contact Support"
+    }
+  }
+}
+```
+
+## Real Examples from the Codebase
+
+### Example 1: Email Verification Modal
+
+**Translation definition** (`en.json`):
+
+```json
+{
+  "verify_email_modal": {
+    "heading": "Verify your Email",
+    "sent_verification": "We've sent a verification email to",
+    "loading": "Loading...",
+    "resend": "Resend Verification Code",
+    "resend_in": "Resend verification in",
+    "seconds": "seconds"
+  }
+}
+```
+
+**Usage in component:**
+
+```svelte
+<script lang="ts">
+  import { t } from '$lib/utils/functions/translations';
+</script>
+
+<h2>{$t('verify_email_modal.heading')}</h2>
+<p>{$t('verify_email_modal.sent_verification')} {email}</p>
+<button>{$t('verify_email_modal.resend')}</button>
+```
+
+### Example 2: Error Messages
+
+**Translation definition** (`en.json`):
+
+```json
+{
+  "email_verification": {
+    "errors": {
+      "database": {
+        "title": "System Error",
+        "message": "We're experiencing technical difficulties."
+      },
+      "unknown": {
+        "title": "Verification Failed",
+        "message": "An unexpected error occurred."
+      }
+    }
+  }
+}
+```
+
+**Usage:**
+
+```svelte
+<div class="error">
+  <h3>{$t('email_verification.errors.database.title')}</h3>
+  <p>{$t('email_verification.errors.database.message')}</p>
+</div>
+```
+
+## Translation Script Details
+
+The translation script (`apps/dashboard/scripts/translate.cjs`) performs these operations:
+
+1. Loads the English translations as the source
+2. Compares each target language file to find missing keys
+3. Sends missing translations to the Google Translate API
+4. Updates each language file with the new translations
+5. Preserves existing translations
+
+## Best Practices
+
+### Do's
+
+- Always add translations to `en.json` first
+- Use descriptive, hierarchical keys (e.g., `course.lesson.title`)
+- Group related translations together
+- Run the translation script after updating `en.json`
+- Test translations in the UI before committing
+- Keep translation strings concise and clear
+
+### Don'ts
+
+- Don't edit language files (other than `en.json`) manually
+- Don't hardcode text in components (always use `$t()`)
+- Don't use overly generic keys (e.g., `text1`, `button2`)
+- Don't include HTML in translation strings when possible
+- Don't forget to commit all updated language files
+
+## Testing Translations
+
+### Switch Language in Development
+
+1. Run the app in development mode: `pnpm dev`
+2. Navigate to language settings in the UI
+3. Select a different language to test translations
+4. Verify all new translations appear correctly
+
+### Verify Translation Keys
+
+Make sure your translation keys exist:
+
+```bash
+# Search for a specific key in all translation files
+grep -r "verify_email_modal.heading" apps/dashboard/src/lib/utils/translations/
+```
+
+## Adding a New Language
+
+To add support for a new language:
+
+1. Create a new JSON file in `apps/dashboard/src/lib/utils/translations/`
+   - Example: `ja.json` for Japanese
+
+2. Add the language code to the translation script:
+   ```javascript
+   // apps/dashboard/scripts/translate.cjs
+   const languageFiles = {
+     // ... existing languages
+     ja: path.resolve(__dirname, '../src/lib/utils/translations/ja.json')
+   };
+   ```
+
+3. Run the translation script to populate the new file:
+   ```bash
+   pnpm run script:translate
+   ```
+
+4. Update the language selector in the UI to include the new language
+
+## Troubleshooting
+
+### Translation Script Fails
+
+- Verify your `RAPID_API_KEY` is set in `.env`
+- Check that you have an active RapidAPI subscription
+- Ensure you have a stable internet connection
+
+### Missing Translations in UI
+
+- Verify the key exists in `en.json`
+- Check that you ran the translation script
+- Make sure you're using the correct key path with `$t()`
+
+### Translation Shows English Text
+
+- The translation may be missing in that language file
+- Run the translation script again
+- Check the browser console for errors
+
+## Resources
+
+- [@sveltekit-i18n Documentation](https://github.com/sveltekit-i18n/lib)
+- [RapidAPI Google Translate](https://rapidapi.com/googlecloud/api/google-translate1)
+- [Translation Script Source](https://github.com/classroomio/classroomio/blob/main/apps/dashboard/scripts/translate.cjs)

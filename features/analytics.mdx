@@ -1,0 +1,430 @@
+---
+title: 'Analytics & Insights'
+description: 'Track student progress, course performance, and learning outcomes with comprehensive analytics'
+---
+
+## Overview
+
+ClassroomIO provides powerful analytics tools to help instructors and administrators understand student performance, track engagement, and make data-driven decisions to improve learning outcomes.
+
+## Analytics Levels
+
+ClassroomIO offers analytics at three levels:
+
+<CardGroup cols={3}>
+  <Card title="Organization" icon="building">
+    Dashboard-level metrics showing overall performance across all courses.
+  </Card>
+  <Card title="Course" icon="book">
+    Detailed analytics for individual courses including student progress and completion rates.
+  </Card>
+  <Card title="Student" icon="user">
+    Individual learner analytics showing personal progress and performance.
+  </Card>
+</CardGroup>
+
+## Organization Analytics
+
+### Dashboard Overview
+
+Access organization analytics from:
+- Main organization dashboard
+- URL: `https://[organization].classroomio.com/org/[slug]`
+
+### Key Metrics
+
+<CardGroup cols={3}>
+  <Card title="Revenue" icon="dollar-sign">
+    Total revenue generated from paid courses and enrollments.
+  </Card>
+  <Card title="Total Courses" icon="book-open">
+    Number of active courses in your organization.
+  </Card>
+  <Card title="Total Students" icon="users">
+    All enrolled students across all courses.
+  </Card>
+</CardGroup>
+
+### Top Courses
+
+View your most popular courses:
+- Ranked by enrollment numbers
+- Shows student count per course
+- Quick access to course details
+- Identify high-performing content
+
+### Recent Enrollments
+
+Track new student activity:
+- Latest student enrollments
+- Which courses they joined
+- Enrollment timestamps
+- Student profile information
+
+### Use Cases
+
+**Executive Dashboard**
+- Monitor organization health at a glance
+- Track growth metrics
+- Identify trending courses
+- Make strategic decisions
+
+**Marketing Insights**
+- See which courses attract most students
+- Understand enrollment patterns
+- Plan course creation priorities
+- Optimize course offerings
+
+## Course Analytics
+
+### Accessing Course Analytics
+
+1. Navigate to your course
+2. Click **Analytics** in the course navigation
+3. View comprehensive course insights
+
+### Overview Cards
+
+Key course metrics at a glance:
+
+<CardGroup cols={2}>
+  <Card title="Total Students" icon="users">
+    Number of enrolled students and tutors supporting the course.
+  </Card>
+  <Card title="Total Lessons" icon="book">
+    Number of lessons and exercises in the course.
+  </Card>
+  <Card title="Lesson Completion Rate" icon="chart-line">
+    Percentage of lessons completed by students.
+  </Card>
+  <Card title="Exercise Completion Rate" icon="clipboard-check">
+    Percentage of exercises submitted by students.
+  </Card>
+</CardGroup>
+
+### Performance Metrics
+
+**Average Grade**
+Overall student performance across all graded exercises:
+- Displayed as percentage
+- Calculated from all graded submissions
+- Updates in real-time
+- Indicates course difficulty
+
+**Completion Rates**
+- **Lesson Completion**: How many students finish lessons
+- **Exercise Completion**: Assignment submission rates
+- **Course Completion**: Students who finish everything
+
+### Analytics Visualizations
+
+**Performance Graphs**
+Visual representations of:
+- Student progress over time
+- Grade distributions
+- Completion trends
+- Engagement patterns
+
+**Student Progress Table**
+Detailed table showing:
+- Student name and profile
+- Lessons completed
+- Exercises submitted
+- Average grade
+- Progress percentage
+- Last activity date
+
+<Note>
+Click on any student row to view their individual analytics page.
+</Note>
+
+### Empty States
+
+When no data is available:
+- Clear message explaining no analytics yet
+- Suggestions to add students or content
+- Help resources
+- Quick action buttons
+
+## Student Analytics
+
+### Individual Student View
+
+Access from:
+- Course **People** tab > Click student name
+- Course **Analytics** > Click student in table
+- URL: `/courses/[id]/people/[studentId]`
+
+### Student Profile Card
+
+Displays:
+- Student avatar and name
+- Email address
+- Enrollment date
+- Current status
+
+### Performance Overview
+
+<CardGroup cols={3}>
+  <Card title="Course Progress" icon="chart-line">
+    Percentage of course completed by this student.
+  </Card>
+  <Card title="Assignment Completion" icon="clipboard">
+    Exercises completed out of total assignments.
+  </Card>
+  <Card title="Average Grade" icon="star">
+    Student's overall grade across all submissions.
+  </Card>
+</CardGroup>
+
+### Exercise Breakdown
+
+Detailed table of all exercises:
+
+**Columns**
+- **Exercise Title**: Name of the assignment
+- **Status**: 
+  - Completed
+  - Incomplete
+  - Graded
+  - Not Graded
+- **Grade**: Score received
+- **Submission Date**: When submitted
+- **Feedback**: Instructor comments
+
+**Filtering Options**
+- View all exercises
+- Filter by completed
+- Filter by incomplete
+- Search by title
+
+### Progress Tracking
+
+**Lesson Progress**
+Visual indicator showing:
+- Lessons completed vs. total
+- Progress percentage
+- Recent activity
+
+**Exercise Stats**
+- Total exercises
+- Completed count
+- Graded vs. ungraded
+- Average performance
+
+## Organization-Wide Analytics
+
+### Student Portfolio View
+
+Access from:
+- Organization **Audience** page
+- URL: `/org/[slug]/audience/[studentId]`
+
+### Cross-Course Metrics
+
+<CardGroup cols={3}>
+  <Card title="Enrolled Courses" icon="books">
+    Total courses the student is enrolled in.
+  </Card>
+  <Card title="Overall Progress" icon="chart-pie">
+    Average progress across all enrolled courses.
+  </Card>
+  <Card title="Overall Grade" icon="trophy">
+    Cumulative grade average from all courses.
+  </Card>
+</CardGroup>
+
+### Course List
+
+For each enrolled course, see:
+- Course title
+- Progress percentage
+- Current grade
+- Completion status
+- Enrollment date
+- Quick link to course
+
+**Filtering**
+- **All Courses**: Every enrollment
+- **In Progress**: Active learning
+- **Completed**: Finished courses
+- **Search**: Find specific courses
+
+## Use Cases
+
+### Identifying Struggling Students
+
+**Scenario**: Instructor wants to help students who are falling behind.
+
+**Solution**:
+1. Open course analytics
+2. Sort student table by progress (lowest first)
+3. Identify students below 50% completion
+4. Click student name for detailed view
+5. Review which lessons/exercises are incomplete
+6. Reach out with targeted support
+
+### Course Improvement
+
+**Scenario**: Course has low completion rates.
+
+**Solution**:
+1. Check lesson completion analytics
+2. Identify where students drop off
+3. Review difficult lessons with low completion
+4. Check average grades on exercises
+5. Revise challenging content
+6. Monitor improvement over time
+
+### Performance Reporting
+
+**Scenario**: Provide completion reports to corporate clients.
+
+**Solution**:
+1. Navigate to organization analytics
+2. Filter by specific course
+3. Export student progress data
+4. Generate completion reports
+5. Show average grades and completion rates
+6. Demonstrate training effectiveness
+
+### Student Recognition
+
+**Scenario**: Identify top performers for recognition.
+
+**Solution**:
+1. Open course analytics
+2. Sort students by average grade (highest first)
+3. Filter for 100% completion
+4. Recognize students with high achievement
+5. Issue certificates or awards
+6. Feature in course announcements
+
+### Multi-Course Tracking
+
+**Scenario**: Track student progress across learning paths.
+
+**Solution**:
+1. Use organization-wide student analytics
+2. View all courses for a student
+3. Monitor completion across curriculum
+4. Ensure prerequisites are met
+5. Guide students to next courses
+6. Track overall learning journey
+
+## Analytics Best Practices
+
+### Regular Monitoring
+
+1. **Daily Check-ins**: Review recent activity and enrollments
+2. **Weekly Deep Dives**: Analyze completion rates and grades
+3. **Monthly Reports**: Track trends and patterns
+4. **Semester Reviews**: Comprehensive performance analysis
+
+### Data-Driven Decisions
+
+1. **Identify Patterns**: Look for trends in student behavior
+2. **Test Changes**: Use analytics to measure improvements
+3. **Benchmark**: Compare courses to identify best practices
+4. **Iterate**: Continuously refine based on data
+
+### Student Support
+
+1. **Proactive Outreach**: Contact struggling students early
+2. **Personalized Help**: Use analytics to target specific needs
+3. **Progress Updates**: Share analytics with students
+4. **Celebrate Success**: Recognize high performers
+
+### Course Design
+
+1. **Difficulty Calibration**: Adjust based on grade distributions
+2. **Content Gaps**: Identify where students struggle
+3. **Engagement Points**: Find high-engagement lessons to replicate
+4. **Pacing**: Use completion data to optimize lesson flow
+
+## Interpreting Metrics
+
+### Healthy Course Indicators
+
+- **70%+ Completion Rate**: Good student engagement
+- **75%+ Average Grade**: Appropriate difficulty level
+- **80%+ Exercise Submission**: Active participation
+- **Consistent Progress**: Steady week-over-week activity
+
+### Warning Signs
+
+- **Less than 50% Completion**: Course may be too difficult or unengaging
+- **Less than 60% Average Grade**: Content may need simplification
+- **Less than 50% Exercise Submission**: Low engagement or motivation
+- **High Drop-off Points**: Specific lessons causing issues
+
+### Taking Action
+
+<Warning>
+Low analytics don't always mean bad course design. Consider external factors like course timing, prerequisites, and student demographics.
+</Warning>
+
+**When completion is low**:
+- Survey students for feedback
+- Review difficult sections
+- Add supplementary resources
+- Increase instructor engagement
+- Adjust pacing or difficulty
+
+**When grades are low**:
+- Review exercise difficulty
+- Provide more examples
+- Add practice opportunities
+- Clarify expectations
+- Offer additional support
+
+## Data Privacy
+
+### Student Privacy
+
+- Individual student data visible to instructors only
+- Aggregated data shown in organization analytics
+- Students see only their own performance
+- Compliant with educational privacy standards
+
+### Data Usage
+
+- Analytics used for educational improvement
+- No selling of student data
+- Secure storage and transmission
+- GDPR and privacy law compliant
+
+## Limitations
+
+### Current Features
+
+- Real-time progress tracking
+- Course and student analytics
+- Basic visualizations
+- Export capabilities (limited)
+
+### Coming Soon
+
+- Advanced data export (CSV, Excel)
+- Custom date range filtering
+- Predictive analytics
+- Automated insights and recommendations
+- Comparative analytics across courses
+- Integration with external analytics tools
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Course Management" icon="book" href="/features/course-management">
+    Use analytics insights to improve your courses
+  </Card>
+  <Card title="Multi-Teacher" icon="users" href="/features/multi-teacher">
+    Share analytics with teaching team members
+  </Card>
+  <Card title="Student Dashboard" icon="graduation-cap" href="/features/student-dashboard">
+    See what analytics students can view
+  </Card>
+  <Card title="Certificates" icon="certificate" href="/features/certificates">
+    Use completion analytics to unlock certificates
+  </Card>
+</CardGroup>

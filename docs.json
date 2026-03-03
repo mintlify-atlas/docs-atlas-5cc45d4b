@@ -1,122 +1,170 @@
 {
   "$schema": "https://mintlify.com/docs.json",
-  "theme": "mint",
-  "name": "Mint Starter Kit",
+  "name": "ClassroomIO",
+  "theme": "maple",
   "colors": {
-    "primary": "#16A34A",
-    "light": "#07C983",
-    "dark": "#15803D"
+    "primary": "#7C3AED",
+    "light": "#A78BFA",
+    "dark": "#5B21B6"
   },
-  "favicon": "/favicon.svg",
+  "navbar": {
+    "primary": {
+      "type": "github",
+      "href": "https://github.com/classroomio/classroomio"
+    }
+  },
+  "footer": {
+    "socials": {
+      "github": "https://github.com/classroomio/classroomio",
+      "discord": "https://dub.sh/ciodiscord",
+      "twitter": "https://x.com/rotimi_best"
+    }
+  },
   "navigation": {
     "tabs": [
       {
-        "tab": "Guides",
+        "tab": "Documentation",
         "groups": [
           {
-            "group": "Getting started",
+            "group": "Get Started",
             "pages": [
-              "index",
-              "quickstart",
-              "development"
+              "introduction",
+              "quickstart"
             ]
           },
           {
-            "group": "Customization",
+            "group": "Core Concepts",
             "pages": [
-              "essentials/settings",
-              "essentials/navigation"
+              "concepts/organizations",
+              "concepts/courses",
+              "concepts/lessons",
+              "concepts/assignments",
+              "concepts/students"
             ]
           },
           {
-            "group": "Writing content",
+            "group": "Features",
             "pages": [
-              "essentials/markdown",
-              "essentials/code",
-              "essentials/images",
-              "essentials/reusable-snippets"
+              "features/course-management",
+              "features/ai-integration",
+              "features/multi-teacher",
+              "features/student-dashboard",
+              "features/community-forum",
+              "features/certificates",
+              "features/analytics",
+              "features/custom-domain"
             ]
           },
           {
-            "group": "AI tools",
+            "group": "How-To Guides",
             "pages": [
-              "ai-tools/cursor",
-              "ai-tools/claude-code",
-              "ai-tools/windsurf"
+              "guides/create-course",
+              "guides/create-lessons",
+              "guides/invite-students",
+              "guides/create-assignments",
+              "guides/grade-assignments",
+              "guides/generate-certificates",
+              "guides/setup-organization",
+              "guides/invite-teachers",
+              "guides/customize-branding",
+              "guides/track-attendance"
+            ]
+          },
+          {
+            "group": "Integrations",
+            "pages": [
+              "integrations/openai",
+              "integrations/unsplash",
+              "integrations/cloudflare",
+              "integrations/email-smtp",
+              "integrations/payment-providers"
             ]
           }
         ]
       },
       {
-        "tab": "API reference",
+        "tab": "Self-Hosting",
         "groups": [
           {
-            "group": "API documentation",
+            "group": "Getting Started",
             "pages": [
-              "api-reference/introduction"
+              "self-hosting/overview",
+              "self-hosting/requirements",
+              "self-hosting/installation"
             ]
           },
           {
-            "group": "Endpoint examples",
+            "group": "Deployment",
             "pages": [
-              "api-reference/endpoint/get",
-              "api-reference/endpoint/create",
-              "api-reference/endpoint/delete",
-              "api-reference/endpoint/webhook"
+              "self-hosting/docker",
+              "self-hosting/environment-variables",
+              "self-hosting/supabase-setup",
+              "self-hosting/custom-domain"
+            ]
+          },
+          {
+            "group": "Operations",
+            "pages": [
+              "self-hosting/backup-restore",
+              "self-hosting/updates",
+              "self-hosting/troubleshooting"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": [
+              "api/overview",
+              "api/authentication"
+            ]
+          },
+          {
+            "group": "Endpoints",
+            "pages": [
+              "api/courses",
+              "api/lessons",
+              "api/mail",
+              "api/presign",
+              "api/katex"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Contributing",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "contributing/overview",
+              "contributing/development-setup",
+              "contributing/project-structure"
+            ]
+          },
+          {
+            "group": "Development",
+            "pages": [
+              "contributing/local-development",
+              "contributing/supabase-setup",
+              "contributing/gitpod",
+              "contributing/demo-accounts"
+            ]
+          },
+          {
+            "group": "Guidelines",
+            "pages": [
+              "contributing/code-standards",
+              "contributing/translations",
+              "contributing/design-system",
+              "contributing/testing"
             ]
           }
         ]
       }
-    ],
-    "global": {
-      "anchors": [
-        {
-          "anchor": "Documentation",
-          "href": "https://mintlify.com/docs",
-          "icon": "book-open-cover"
-        },
-        {
-          "anchor": "Blog",
-          "href": "https://mintlify.com/blog",
-          "icon": "newspaper"
-        }
-      ]
-    }
-  },
-  "logo": {
-    "light": "/logo/light.svg",
-    "dark": "/logo/dark.svg"
-  },
-  "navbar": {
-    "links": [
-      {
-        "label": "Support",
-        "href": "mailto:hi@mintlify.com"
-      }
-    ],
-    "primary": {
-      "type": "button",
-      "label": "Dashboard",
-      "href": "https://dashboard.mintlify.com"
-    }
-  },
-  "contextual": {
-    "options": [
-     "copy",
-     "view",
-     "chatgpt",
-     "claude",
-     "perplexity",
-     "mcp",
-     "cursor",
-     "vscode"
-   ]
-  },
-  "footer": {
-    "socials": {
-      "x": "https://x.com/mintlify",
-      "github": "https://github.com/mintlify",
-      "linkedin": "https://linkedin.com/company/mintlify"
-    }
+    ]
   }
 }

@@ -1,0 +1,278 @@
+---
+title: 'Project Structure'
+description: 'Understanding the ClassroomIO monorepo organization'
+icon: 'folder-tree'
+---
+
+## Monorepo Overview
+
+ClassroomIO is organized as a monorepo using [Turborepo](https://turbo.build/repo), which allows us to manage multiple related projects in a single repository. This structure enables code sharing, consistent tooling, and efficient builds across all applications.
+
+```bash
+classroomio/
+├── apps/              # Application packages
+├── packages/          # Shared packages
+├── supabase/          # Database migrations and functions
+├── cypress/           # End-to-end tests
+├── docker/            # Docker configurations
+└── turbo.json         # Turborepo configuration
+```
+
+## Apps Directory
+
+The `apps/` directory contains all the main applications in the ClassroomIO ecosystem:
+
+### Dashboard
+
+**Location:** `apps/dashboard`
+
+**Purpose:** The main learning management system application where educators create courses, manage students, grade assignments, and generate certificates.
+
+**Tech Stack:**
+- SvelteKit
+- TailwindCSS
+- Supabase
+
+**URL:** [http://localhost:5173](http://localhost:5173) (local) | [https://app.classroomio.com](https://app.classroomio.com) (production)
+
+**Key Features:**
+- Course and lesson management
+- Student enrollment and tracking
+- Assignment grading
+- Certificate generation
+- Multi-teacher support
+- AI-powered content generation
+
+### API
+
+**Location:** `apps/api`
+
+**Purpose:** Backend service that handles PDF processing, video processing, email notifications, and other server-side operations.
+
+**Tech Stack:**
+- Node.js
+- Express (or similar framework)
+
+**URL:** [http://localhost:3002](http://localhost:3002) (local)
+
+**Key Responsibilities:**
+- PDF generation and processing
+- Video processing
+- Email delivery
+- Push notifications
+- File uploads and management
+
+### ClassroomIO.com
+
+**Location:** `apps/classroomio-com`
+
+**Purpose:** The marketing website and landing page for ClassroomIO.
+
+**Tech Stack:**
+- SvelteKit
+- TailwindCSS
+
+**URL:** [http://localhost:5174](http://localhost:5174) (local) | [https://classroomio.com](https://classroomio.com) (production)
+
+**Content:**
+- Product information
+- Feature showcase
+- Pricing information
+- Blog and resources
+
+### Course App
+
+**Location:** `apps/course-app`
+
+**Purpose:** Student-facing application for taking courses.
+
+**Tech Stack:**
+- SvelteKit
+- TailwindCSS
+
+### Docs
+
+**Location:** `apps/docs`
+
+**Purpose:** Official documentation for ClassroomIO.
+
+**Tech Stack:**
+- Mintlify (or documentation framework)
+
+**URL:** [http://localhost:3000](http://localhost:3000) (local) | [https://classroomio.com/docs](https://classroomio.com/docs) (production)
+
+**Content:**
+- User guides
+- Contributor guides
+- API documentation
+- Deployment guides
+
+## Packages Directory
+
+The `packages/` directory contains shared code and configurations used across multiple applications:
+
+### Course App Package
+
+**Location:** `packages/course-app`
+
+**Purpose:** Shared course-related utilities and components.
+
+### Shared Package
+
+**Location:** `packages/shared`
+
+**Purpose:** Common utilities, types, and helpers used across all applications.
+
+**Contains:**
+- TypeScript types and interfaces
+- Shared utilities
+- Common constants
+- Reusable functions
+
+### TypeScript Config
+
+**Location:** `packages/tsconfig`
+
+**Purpose:** Shared TypeScript configuration for consistent type-checking across the monorepo.
+
+## Key Directories
+
+### Supabase
+
+**Location:** `supabase/`
+
+**Purpose:** Database schema, migrations, and edge functions.
+
+**Contains:**
+- `migrations/` - Database migration files
+- `functions/` - Supabase Edge Functions
+- `seed.sql` - Initial database seed data
+- `config.toml` - Supabase configuration
+
+### Cypress
+
+**Location:** `cypress/`
+
+**Purpose:** End-to-end testing configuration and test files.
+
+**Run tests:**
+```bash
+pnpm ci
+```
+
+### Docker
+
+**Location:** `docker/`
+
+**Purpose:** Docker configurations for containerized deployments.
+
+**Contains:**
+- Dockerfiles for different services
+- Docker Compose configurations
+- Build scripts
+
+## Technology Stack
+
+### Frontend
+
+- **[SvelteKit](https://kit.svelte.dev/)** - Full-stack framework for building web applications
+- **[TailwindCSS](https://tailwindcss.com/)** - Utility-first CSS framework
+- **TypeScript** - Type-safe JavaScript
+
+### Backend
+
+- **[Supabase](https://supabase.com/)** - Open-source Firebase alternative
+  - PostgreSQL database
+  - Authentication
+  - Storage
+  - Realtime subscriptions
+  - Edge Functions
+- **Node.js** - JavaScript runtime for the API service
+
+### Build Tools
+
+- **[Turborepo](https://turbo.build/repo)** - High-performance build system for monorepos
+- **[pnpm](https://pnpm.io/)** - Fast, disk space efficient package manager
+- **TypeScript** - Static type checking
+- **ESLint** - Code linting
+- **Prettier** - Code formatting
+
+### Testing
+
+- **[Cypress](https://www.cypress.io/)** - End-to-end testing framework
+
+## Configuration Files
+
+### Root Level
+
+- **`turbo.json`** - Turborepo configuration defining build pipelines and caching
+- **`pnpm-workspace.yaml`** - pnpm workspace configuration
+- **`package.json`** - Root package configuration with workspace scripts
+- **`tsconfig.json`** - Base TypeScript configuration
+- **`.prettierrc`** - Prettier code formatting rules
+- **`.editorconfig`** - Editor configuration for consistent coding styles
+
+### App-Specific
+
+Each app in `apps/` has its own:
+- `package.json` - App dependencies and scripts
+- `svelte.config.js` - SvelteKit configuration (for Svelte apps)
+- `vite.config.js` - Vite build configuration
+- `tsconfig.json` - App-specific TypeScript settings
+- `.env.example` - Example environment variables
+
+## Working with the Monorepo
+
+### Running Commands
+
+Turborepo allows you to run commands across all packages or filter to specific ones:
+
+```bash Run in all apps
+pnpm dev
+```
+
+```bash Run in specific app
+pnpm dev --filter=@cio/dashboard
+```
+
+```bash Run multiple apps
+pnpm dev --filter=@cio/dashboard --filter=@cio/api
+```
+
+### Adding Dependencies
+
+Add dependencies to the root:
+```bash
+pnpm add -w <package-name>
+```
+
+Add dependencies to a specific app:
+```bash
+pnpm add <package-name> --filter=@cio/dashboard
+```
+
+### Building
+
+Build all apps:
+```bash
+pnpm build
+```
+
+Build specific app:
+```bash
+pnpm build --filter=@cio/dashboard
+```
+
+## Next Steps
+
+Now that you understand the project structure, you're ready to start contributing:
+
+<CardGroup cols={2}>
+  <Card title="Contributing Overview" icon="users" href="/contributing/overview">
+    Learn about the contribution process
+  </Card>
+  
+  <Card title="Development Setup" icon="code" href="/contributing/development-setup">
+    Set up your local development environment
+  </Card>
+</CardGroup>

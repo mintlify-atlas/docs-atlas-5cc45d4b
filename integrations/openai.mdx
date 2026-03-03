@@ -1,0 +1,168 @@
+---
+title: OpenAI Integration
+description: Enable AI-powered features in ClassroomIO using OpenAI's GPT models
+---
+
+## Overview
+
+The OpenAI integration enables AI-powered content generation features in ClassroomIO, allowing instructors to automatically generate lesson outlines, notes, and interactive activities using GPT models.
+
+<Note>
+This is an optional integration. ClassroomIO works without it, but AI features will be disabled.
+</Note>
+
+## What It Enables
+
+With OpenAI integration configured, instructors can:
+
+- **Generate lesson outlines** - Automatically create structured lesson plans based on course and lesson titles
+- **Create lesson notes** - Generate sample lesson notes with detailed content
+- **Design activities** - Get AI-suggested interactive activities for lectures
+- **Custom prompts** - Use AI assistance for grading and custom content generation
+
+All AI-generated content is formatted in HTML and supports multiple locales.
+
+## Prerequisites
+
+- An OpenAI account ([sign up here](https://platform.openai.com/signup))
+- An OpenAI API key with access to GPT-4 models
+- Credit balance in your OpenAI account
+
+<Warning>
+OpenAI API usage incurs costs based on token usage. Monitor your usage at [platform.openai.com/usage](https://platform.openai.com/usage) to avoid unexpected charges.
+</Warning>
+
+## Configuration
+
+<Steps>
+  <Step title="Get your OpenAI API key">
+    1. Log in to your [OpenAI Platform account](https://platform.openai.com)
+    2. Navigate to **API keys** in the sidebar
+    3. Click **Create new secret key**
+    4. Give it a descriptive name (e.g., "ClassroomIO Production")
+    5. Copy the key immediately - you won't be able to see it again
+  </Step>
+
+  <Step title="Add to environment variables">
+    In your `apps/dashboard/.env` file, add:
+
+    ```bash
+    OPENAI_API_KEY=sk-proj-xxxxxxxxxxxxxxxxxxxx
+    ```
+
+    Replace `sk-proj-xxxxxxxxxxxxxxxxxxxx` with your actual API key.
+  </Step>
+
+  <Step title="Restart your application">
+    Restart the dashboard application for the changes to take effect:
+
+    ```bash
+    npm run dev
+    ```
+  </Step>
+
+  <Step title="Verify the integration">
+    1. Create or edit a lesson in your course
+    2. Look for AI-powered generation options
+    3. Try generating a lesson outline to confirm it's working
+  </Step>
+</Steps>
+
+## Environment Variables
+
+| Variable | Required | Description | Example |
+|----------|----------|-------------|----------|
+| `OPENAI_API_KEY` | Optional | Your OpenAI API secret key | `sk-proj-abc123...` |
+
+## How It Works
+
+ClassroomIO uses the OpenAI Edge SDK to interact with GPT-4 models:
+
+```typescript apps/dashboard/src/routes/api/completion/+server.ts
+import { Configuration, OpenAIApi } from 'openai-edge';
+import { OpenAIStream, StreamingTextResponse } from 'ai';
+
+const openAIConfig = new Configuration({
+  apiKey: env.OPENAI_API_KEY
+});
+const openai = new OpenAIApi(openAIConfig);
+
+// Generate content with streaming
+const response = await openai.createChatCompletion({
+  model: 'gpt-4o',
+  messages: [
+    {
+      role: 'system',
+      content: 'Act like an assistant of a lecturer'
+    },
+    {
+      role: 'user',
+      content: `Generate ${instruction[type]}...`
+    }
+  ],
+  stream: true
+});
+```
+
+## AI Features Available
+
+### Lesson Outline Generation
+
+Generates a structured outline based on course and lesson titles:
+- apps/dashboard/src/routes/api/completion/+server.ts:18
+
+### Exercise Prompts
+
+Creates exercise questions and prompts:
+- apps/dashboard/src/routes/api/completion/exerciseprompt/+server.ts:1
+
+### Grading Assistance
+
+Provides AI-powered grading suggestions:
+- apps/dashboard/src/routes/api/completion/gradingprompt/+server.ts:3
+
+### Custom Prompts
+
+Supports custom AI interactions:
+- apps/dashboard/src/routes/api/completion/customprompt/+server.ts:1
+
+## Security Best Practices
+
+<Warning>
+**Never commit your API key to version control.** Always use environment variables and ensure `.env` files are in your `.gitignore`.
+</Warning>
+
+- Store the API key securely in environment variables
+- Use separate API keys for development and production
+- Rotate keys regularly
+- Set usage limits in your OpenAI dashboard to prevent overages
+- Monitor API usage and costs regularly
+
+## Troubleshooting
+
+### AI features not appearing
+
+- Verify `OPENAI_API_KEY` is set correctly in your `.env` file
+- Ensure you've restarted the application after adding the key
+- Check that the key hasn't expired or been revoked
+
+### Rate limit errors
+
+- Check your OpenAI account tier and rate limits
+- Implement request throttling if needed
+- Upgrade your OpenAI account tier for higher limits
+
+### Invalid API key errors
+
+- Ensure the key is copied correctly without extra spaces
+- Verify the key hasn't been revoked in your OpenAI dashboard
+- Generate a new key if necessary
+
+## Cost Management
+
+ClassroomIO uses GPT-4o model which has the following pricing (as of 2026):
+
+- Monitor costs at [platform.openai.com/usage](https://platform.openai.com/usage)
+- Set monthly spending limits in OpenAI dashboard
+- Consider implementing caching for frequently generated content
+- Review usage patterns and optimize prompts for efficiency

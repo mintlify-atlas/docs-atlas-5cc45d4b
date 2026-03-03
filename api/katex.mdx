@@ -1,0 +1,296 @@
+---
+title: KaTeX Endpoint
+description: Render LaTeX mathematical expressions as HTML
+---
+
+## Overview
+
+The KaTeX API endpoint renders LaTeX mathematical expressions into MathML HTML format using the [KaTeX](https://katex.org/) library.
+
+<Note>
+  This endpoint does not require authentication.
+</Note>
+
+## Render LaTeX
+
+Convert LaTeX notation to HTML MathML format.
+
+```
+GET /course/katex
+```
+
+### Request Parameters
+
+The LaTeX expression is passed as a query string directly in the URL.
+
+<ParamField query="expression" type="string" required>
+  LaTeX mathematical expression to render
+</ParamField>
+
+### Special Characters
+
+The following character replacements are automatically handled:
+
+- `&plus;` is converted to `+`
+- `&space;` is removed from the expression
+
+### Response
+
+Returns HTML content with:
+
+- **Content-Type**: `text/html`
+- MathML formatted HTML output
+
+### Example Requests
+
+<CodeGroup>
+
+```bash cURL - Simple Formula
+curl "https://api.classroomio.com/course/katex?x=5"
+```
+
+```bash cURL - Quadratic Formula
+curl "https://api.classroomio.com/course/katex?x=\\frac{-b\\pm\\sqrt{b^2-4ac}}{2a}"
+```
+
+```bash cURL - With Plus Sign
+curl "https://api.classroomio.com/course/katex?a&plus;b=c"
+```
+
+```javascript JavaScript
+// Simple expression
+const expr = 'x^2 + y^2 = z^2';
+const url = `https://api.classroomio.com/course/katex?${encodeURIComponent(expr)}`;
+
+const response = await fetch(url);
+const html = await response.text();
+
+// Insert into page
+document.getElementById('math').innerHTML = html;
+```
+
+```javascript JavaScript - Complex Formula
+// Quadratic formula
+const formula = String.raw`x=\frac{-b\pm\sqrt{b^2-4ac}}{2a}`;
+const url = `https://api.classroomio.com/course/katex?${encodeURIComponent(formula)}`;
+
+const response = await fetch(url);
+const mathml = await response.text();
+```
+
+```python Python
+import urllib.parse
+import requests
+
+# Encode the LaTeX expression
+expr = r'\frac{a}{b} = c'
+encoded = urllib.parse.quote(expr)
+
+response = requests.get(f'https://api.classroomio.com/course/katex?{encoded}')
+html = response.text
+```
+
+</CodeGroup>
+
+### Common LaTeX Examples
+
+<AccordionGroup>
+  <Accordion title="Fractions">
+    ```
+    \frac{numerator}{denominator}
+    ```
+    
+    Example: `\frac{1}{2}` renders as ½
+  </Accordion>
+  
+  <Accordion title="Square Roots">
+    ```
+    \sqrt{expression}
+    ```
+    
+    Example: `\sqrt{x^2 + y^2}`
+  </Accordion>
+  
+  <Accordion title="Superscripts and Subscripts">
+    ```
+    x^{superscript}
+    x_{subscript}
+    ```
+    
+    Example: `x^2`, `H_2O`
+  </Accordion>
+  
+  <Accordion title="Greek Letters">
+    ```
+    \alpha, \beta, \gamma, \delta, \pi, \theta
+    ```
+  </Accordion>
+  
+  <Accordion title="Summation">
+    ```
+    \sum_{i=1}^{n} x_i
+    ```
+  </Accordion>
+  
+  <Accordion title="Integrals">
+    ```
+    \int_{a}^{b} f(x) dx
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Response Examples
+
+### Success Response
+
+**Status Code**: `200 OK`
+
+**Content-Type**: `text/html`
+
+```html
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <semantics>
+    <mrow>
+      <mi>x</mi>
+      <mo>=</mo>
+      <mn>5</mn>
+    </mrow>
+  </semantics>
+</math>
+```
+
+### Error Response
+
+**Status Code**: `500 Internal Server Error`
+
+```json
+{
+  "success": false,
+  "error": "Error message"
+}
+```
+
+### Validation Error
+
+**Status Code**: `400 Bad Request`
+
+```json
+{
+  "success": false,
+  "error": "Validation error",
+  "details": "Error details"
+}
+```
+
+## Usage in Web Pages
+
+### Embedding in HTML
+
+```html
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Math Renderer</title>
+</head>
+<body>
+  <div id="formula"></div>
+  
+  <script>
+    async function renderFormula(latex) {
+      const url = `https://api.classroomio.com/course/katex?${encodeURIComponent(latex)}`;
+      const response = await fetch(url);
+      const html = await response.text();
+      document.getElementById('formula').innerHTML = html;
+    }
+    
+    // Render quadratic formula
+    renderFormula(String.raw`x=\frac{-b\pm\sqrt{b^2-4ac}}{2a}`);
+  </script>
+</body>
+</html>
+```
+
+### React Component
+
+```jsx
+import { useEffect, useState } from 'react';
+
+function MathRenderer({ latex }) {
+  const [html, setHtml] = useState('');
+  
+  useEffect(() => {
+    const renderLatex = async () => {
+      const url = `https://api.classroomio.com/course/katex?${encodeURIComponent(latex)}`;
+      const response = await fetch(url);
+      const mathml = await response.text();
+      setHtml(mathml);
+    };
+    
+    renderLatex();
+  }, [latex]);
+  
+  return <div dangerouslySetInnerHTML={{ __html: html }} />;
+}
+
+// Usage
+<MathRenderer latex="E = mc^2" />
+```
+
+## KaTeX Configuration
+
+The endpoint uses the following KaTeX configuration:
+
+- **Output format**: `mathml`
+- **Error handling**: `throwOnError: false` (renders error message instead of throwing)
+
+## Implementation Details
+
+The KaTeX endpoint is implemented in `/apps/api/src/routes/course/katex.ts:6`:
+
+- Extracts LaTeX from query string
+- Replaces `&plus;` with `+` and removes `&space;`
+- Renders using KaTeX library with MathML output
+- Returns HTML directly (not JSON)
+- Gracefully handles rendering errors
+
+### Error Handling
+
+The endpoint catches and handles:
+
+- Zod validation errors
+- KaTeX rendering errors
+- General exceptions
+
+When `throwOnError: false` is set, KaTeX will render invalid expressions with error styling rather than failing.
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="URL Encoding" icon="code">
+    Always URL-encode LaTeX expressions to handle special characters properly
+  </Card>
+  
+  <Card title="Complex Formulas" icon="calculator">
+    For complex formulas, use raw strings in JavaScript to avoid escaping backslashes
+  </Card>
+  
+  <Card title="Caching" icon="database">
+    Consider caching rendered results to reduce API calls for repeated formulas
+  </Card>
+  
+  <Card title="Error Display" icon="exclamation-triangle">
+    The API gracefully handles errors, but validate LaTeX on the client when possible
+  </Card>
+</CardGroup>
+
+## Related Resources
+
+<CardGroup cols={2}>
+  <Card title="KaTeX Documentation" icon="book" href="https://katex.org/docs/supported.html">
+    Full list of supported LaTeX functions
+  </Card>
+  
+  <Card title="LaTeX Math Symbols" icon="symbols" href="https://katex.org/docs/support_table.html">
+    Complete symbol reference
+  </Card>
+</CardGroup>

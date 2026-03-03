@@ -1,0 +1,334 @@
+---
+title: 'Environment Variables'
+description: 'Complete reference for all ClassroomIO environment variables'
+---
+
+## Overview
+
+ClassroomIO requires several environment variables to be configured for proper operation. This guide covers all available variables organized by category.
+
+## Required Variables
+
+These variables are essential for ClassroomIO to function:
+
+### Supabase Database
+
+<ParamField path="PUBLIC_SUPABASE_URL" type="string" required>
+  The URL of your Supabase project.
+  
+  **Example**: `https://your-project.supabase.co` or `http://localhost:54321` for local development
+</ParamField>
+
+<ParamField path="PUBLIC_SUPABASE_ANON_KEY" type="string" required>
+  The anonymous (public) key for your Supabase project. Used for client-side authentication.
+  
+  **Location**: Found in your Supabase project settings under API
+</ParamField>
+
+<ParamField path="PRIVATE_SUPABASE_SERVICE_ROLE" type="string" required>
+  The service role key for your Supabase project. Used for server-side operations with elevated privileges.
+  
+  **Warning**: Keep this secret! Never expose in client-side code.
+</ParamField>
+
+### Self-Hosting Configuration
+
+<ParamField path="PUBLIC_IS_SELFHOSTED" type="boolean" required>
+  Indicates whether the instance is self-hosted.
+  
+  **Default**: `false`
+  
+  **For self-hosting**: Set to `true`
+</ParamField>
+
+## Domain Configuration
+
+<ParamField path="PRIVATE_APP_HOST" type="string" required>
+  Your primary domain name without protocol or subdomain.
+  
+  **Example**: `classroomio.com` or `yourdomain.com`
+</ParamField>
+
+<ParamField path="PRIVATE_APP_SUBDOMAINS" type="string" required>
+  The subdomain(s) where your dashboard is hosted.
+  
+  **Example**: `app` (for app.yourdomain.com)
+</ParamField>
+
+<ParamField path="PUBLIC_SERVER_URL" type="string">
+  The deployment URL of the API service (apps/api).
+  
+  **Required for**: Video upload and PDF downloads
+  
+  **Example**: `https://api.yourdomain.com` or `http://localhost:3081`
+</ParamField>
+
+## Optional Features
+
+### Email (SMTP)
+
+Required for sending course invitations, notifications, and password reset emails.
+
+<ParamField path="SMTP_HOST" type="string">
+  The SMTP server hostname.
+  
+  **Example**: `smtp.gmail.com`, `smtp.sendgrid.net`
+</ParamField>
+
+<ParamField path="SMTP_USER" type="string">
+  The SMTP authentication username.
+</ParamField>
+
+<ParamField path="SMTP_PASSWORD" type="string">
+  The SMTP authentication password.
+</ParamField>
+
+<ParamField path="SMTP_PORT" type="number">
+  The SMTP server port.
+  
+  **Common values**: `587` (TLS), `465` (SSL), `25` (unencrypted)
+</ParamField>
+
+<ParamField path="SMTP_SENDER" type="string">
+  The email address to use as sender.
+  
+  **Example**: `noreply@yourdomain.com`
+</ParamField>
+
+### Video Storage (Cloudflare R2)
+
+Required for video upload functionality.
+
+<ParamField path="CLOUDFLARE_BUCKET_DOMAIN" type="string">
+  The public domain for your Cloudflare R2 bucket.
+  
+  **Example**: `https://cdn.example.com`
+  
+  **Note**: Not required, but recommended for video uploads
+</ParamField>
+
+<ParamField path="CLOUDFLARE_ACCESS_KEY" type="string">
+  Cloudflare R2 access key ID.
+</ParamField>
+
+<ParamField path="CLOUDFLARE_SECRET_ACCESS_KEY" type="string">
+  Cloudflare R2 secret access key.
+</ParamField>
+
+<ParamField path="CLOUDFLARE_ACCOUNT_ID" type="string">
+  Your Cloudflare account ID.
+</ParamField>
+
+### AI Features
+
+<ParamField path="OPENAI_API_KEY" type="string">
+  OpenAI API key for AI-powered features.
+  
+  **Required for**: AI grading, content generation, and other AI features
+  
+  **Get key at**: https://platform.openai.com/api-keys
+</ParamField>
+
+### Image Library
+
+<ParamField path="UNSPLASH_API_KEY" type="string">
+  Unsplash API key for accessing stock images.
+  
+  **Optional**: Only needed if you want to use Unsplash images in your courses
+  
+  **Get key at**: https://unsplash.com/developers
+</ParamField>
+
+### User Metadata
+
+<ParamField path="PUBLIC_IP_REGISTRY_KEY" type="string">
+  API key for getting metadata for signup users (location, etc.).
+  
+  **Service**: IP Registry
+</ParamField>
+
+### Cache & Performance
+
+<ParamField path="REDIS_URL" type="string">
+  Redis connection URL for caching and session management.
+  
+  **Example**: `redis://localhost:6379` or `redis://user:password@host:port/db`
+</ParamField>
+
+## Custom Domain (Vercel)
+
+Required only if using custom domains with Vercel deployment.
+
+<ParamField path="TEAM_ID_VERCEL" type="string">
+  Your Vercel team ID.
+</ParamField>
+
+<ParamField path="PROJECT_ID_VERCEL" type="string">
+  Your Vercel project ID.
+</ParamField>
+
+<ParamField path="AUTH_BEARER_TOKEN" type="string">
+  Vercel authentication bearer token for API access.
+</ParamField>
+
+## Development Only
+
+### Local HTTPS
+
+<ParamField path="USE_HTTPS_ON_LOCALHOST" type="boolean">
+  Enable HTTPS on localhost for development.
+  
+  **Default**: `false`
+  
+  **See**: [Configure HTTPS locally](https://stackoverflow.com/a/76525335)
+</ParamField>
+
+### Error Tracking
+
+<ParamField path="SENTRY_DNS" type="string">
+  Sentry DSN for error tracking (API service).
+</ParamField>
+
+<ParamField path="VITE_SENTRY_AUTH_TOKEN" type="string">
+  Sentry authentication token (Dashboard).
+</ParamField>
+
+<ParamField path="VITE_SENTRY_ORG_NAME" type="string">
+  Sentry organization name (Dashboard).
+</ParamField>
+
+<ParamField path="VITE_SENTRY_PROJECT_NAME" type="string">
+  Sentry project name (Dashboard).
+</ParamField>
+
+### API Documentation
+
+<ParamField path="OPENAPI_URL" type="string">
+  OpenAPI/Swagger documentation URL.
+</ParamField>
+
+## Cloud Version Specific
+
+These variables are only used in the hosted cloud version:
+
+<ParamField path="LEMON_SQUEEZY_API_KEY" type="string">
+  Lemon Squeezy API key for payment processing.
+</ParamField>
+
+<ParamField path="LEMON_SQUEEZY_STORE_ID" type="string">
+  Lemon Squeezy store identifier.
+</ParamField>
+
+<ParamField path="LEMON_SQUEEZY_WEBHOOK_SECRET" type="string">
+  Webhook secret for Lemon Squeezy events.
+</ParamField>
+
+## Example Configuration Files
+
+### Minimal Self-Hosted Setup
+
+```bash .env.minimal
+# Supabase (Required)
+PUBLIC_SUPABASE_URL=https://your-project.supabase.co
+PUBLIC_SUPABASE_ANON_KEY=your-anon-key-here
+PRIVATE_SUPABASE_SERVICE_ROLE=your-service-role-key-here
+
+# Self-hosting (Required)
+PUBLIC_IS_SELFHOSTED=true
+
+# Domain (Required)
+PRIVATE_APP_HOST=yourdomain.com
+PRIVATE_APP_SUBDOMAINS=app
+
+# API URL (Required)
+PUBLIC_SERVER_URL=http://localhost:3081
+```
+
+### Full Production Setup
+
+```bash .env.production
+# ============ REQUIRED ============
+
+# Supabase
+PUBLIC_SUPABASE_URL=https://your-project.supabase.co
+PUBLIC_SUPABASE_ANON_KEY=your-anon-key
+PRIVATE_SUPABASE_SERVICE_ROLE=your-service-role-key
+
+# Self-hosting
+PUBLIC_IS_SELFHOSTED=true
+
+# Domain
+PRIVATE_APP_HOST=classroomio.com
+PRIVATE_APP_SUBDOMAINS=app
+PUBLIC_SERVER_URL=https://api.classroomio.com
+
+# ============ EMAIL (Recommended) ============
+SMTP_HOST=smtp.sendgrid.net
+SMTP_USER=apikey
+SMTP_PASSWORD=your-sendgrid-api-key
+SMTP_PORT=587
+SMTP_SENDER=noreply@classroomio.com
+
+# ============ VIDEO STORAGE (Optional) ============
+CLOUDFLARE_BUCKET_DOMAIN=https://cdn.classroomio.com
+CLOUDFLARE_ACCESS_KEY=your-access-key
+CLOUDFLARE_SECRET_ACCESS_KEY=your-secret-key
+CLOUDFLARE_ACCOUNT_ID=your-account-id
+
+# ============ OPTIONAL FEATURES ============
+
+# AI Features
+OPENAI_API_KEY=sk-...
+
+# Images
+UNSPLASH_API_KEY=your-unsplash-key
+
+# User Metadata
+PUBLIC_IP_REGISTRY_KEY=your-ip-registry-key
+
+# Performance
+REDIS_URL=redis://localhost:6379
+```
+
+## Environment Variable Validation
+
+ClassroomIO will validate required environment variables on startup. Missing required variables will cause the application to fail with descriptive error messages.
+
+## Security Best Practices
+
+<Warning>
+  Never commit `.env` files to version control. Add `.env` to your `.gitignore` file.
+</Warning>
+
+1. **Use strong, unique values** for all secret keys
+2. **Rotate credentials regularly**, especially after team member changes
+3. **Use environment-specific files** (`.env.production`, `.env.staging`)
+4. **Limit access** to production environment variables
+5. **Use secrets management** tools in production (e.g., Docker secrets, Kubernetes secrets, AWS Secrets Manager)
+
+## Troubleshooting
+
+### Variables Not Loading
+
+1. Ensure `.env` file is in the correct directory (project root)
+2. Check for syntax errors (no spaces around `=`)
+3. Restart the application after changing variables
+4. For Docker, ensure variables are passed in `docker-compose.yaml`
+
+### Connection Issues
+
+1. Verify Supabase URL and keys are correct
+2. Check network connectivity to external services
+3. Ensure firewall rules allow required connections
+4. Test SMTP credentials with a simple email send
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Supabase Setup" icon="database" href="/self-hosting/supabase-setup">
+    Configure your Supabase database
+  </Card>
+  <Card title="Docker Setup" icon="docker" href="/self-hosting/docker">
+    Deploy with Docker
+  </Card>
+</CardGroup>

@@ -1,0 +1,324 @@
+---
+title: Course Endpoints
+description: API endpoints for course management and downloads
+---
+
+## Overview
+
+The Course API provides endpoints for downloading course certificates and course content as PDF files.
+
+## Endpoints
+
+### Download Certificate
+
+Generate and download a course completion certificate as PDF.
+
+<Note>
+  This endpoint does not require authentication.
+</Note>
+
+```
+POST /course/download/certificate
+```
+
+#### Request Body
+
+<ParamField body="theme" type="string" required>
+  Certificate theme/template to use
+</ParamField>
+
+<ParamField body="studentName" type="string" required>
+  Name of the student receiving the certificate
+</ParamField>
+
+<ParamField body="courseName" type="string" required>
+  Name of the completed course
+</ParamField>
+
+<ParamField body="courseDescription" type="string" required>
+  Brief description of the course
+</ParamField>
+
+<ParamField body="orgName" type="string" required>
+  Name of the organization issuing the certificate
+</ParamField>
+
+<ParamField body="orgLogoUrl" type="string">
+  URL to the organization's logo (must be a valid URL)
+</ParamField>
+
+<ParamField body="facilitator" type="string">
+  Name of the course facilitator or instructor
+</ParamField>
+
+#### Response
+
+Returns a PDF file with:
+
+- **Content-Type**: `application/pdf`
+- **Content-Disposition**: `attachment; filename="certificate-{courseName}.pdf"`
+
+#### Example
+
+<CodeGroup>
+
+```bash cURL
+curl -X POST https://api.classroomio.com/course/download/certificate \
+  -H "Content-Type: application/json" \
+  -d '{
+    "theme": "modern",
+    "studentName": "John Doe",
+    "courseName": "Web Development Fundamentals",
+    "courseDescription": "A comprehensive course covering HTML, CSS, and JavaScript",
+    "orgName": "ClassroomIO Academy",
+    "orgLogoUrl": "https://example.com/logo.png",
+    "facilitator": "Jane Smith"
+  }' \
+  --output certificate.pdf
+```
+
+```javascript JavaScript
+const response = await fetch('https://api.classroomio.com/course/download/certificate', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json'
+  },
+  body: JSON.stringify({
+    theme: 'modern',
+    studentName: 'John Doe',
+    courseName: 'Web Development Fundamentals',
+    courseDescription: 'A comprehensive course covering HTML, CSS, and JavaScript',
+    orgName: 'ClassroomIO Academy',
+    orgLogoUrl: 'https://example.com/logo.png',
+    facilitator: 'Jane Smith'
+  })
+});
+
+const blob = await response.blob();
+const url = window.URL.createObjectURL(blob);
+const a = document.createElement('a');
+a.href = url;
+a.download = 'certificate.pdf';
+a.click();
+```
+
+```python Python
+import requests
+
+data = {
+    'theme': 'modern',
+    'studentName': 'John Doe',
+    'courseName': 'Web Development Fundamentals',
+    'courseDescription': 'A comprehensive course covering HTML, CSS, and JavaScript',
+    'orgName': 'ClassroomIO Academy',
+    'orgLogoUrl': 'https://example.com/logo.png',
+    'facilitator': 'Jane Smith'
+}
+
+response = requests.post(
+    'https://api.classroomio.com/course/download/certificate',
+    json=data
+)
+
+with open('certificate.pdf', 'wb') as f:
+    f.write(response.content)
+```
+
+</CodeGroup>
+
+---
+
+### Download Course Content
+
+Generate and download complete course content including all lessons as a PDF.
+
+<Note>
+  This endpoint does not require authentication.
+</Note>
+
+```
+POST /course/download/content
+```
+
+#### Request Body
+
+<ParamField body="courseTitle" type="string" required>
+  Title of the course
+</ParamField>
+
+<ParamField body="orgName" type="string" required>
+  Name of the organization
+</ParamField>
+
+<ParamField body="orgTheme" type="string" required>
+  Organization's theme/branding
+</ParamField>
+
+<ParamField body="lessons" type="array" required>
+  Array of lesson objects to include in the PDF
+  
+  <Expandable title="Lesson object properties">
+    <ParamField body="lessonTitle" type="string" required>
+      Title of the lesson
+    </ParamField>
+    
+    <ParamField body="lessonNumber" type="string" required>
+      Lesson number or identifier
+    </ParamField>
+    
+    <ParamField body="lessonNote" type="string" required>
+      Lesson content/notes
+    </ParamField>
+    
+    <ParamField body="slideUrl" type="string">
+      URL to lesson slides
+    </ParamField>
+    
+    <ParamField body="video" type="array">
+      Array of video URLs for the lesson
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+#### Response
+
+Returns a PDF file with:
+
+- **Content-Type**: `application/pdf`
+
+#### Example
+
+<CodeGroup>
+
+```bash cURL
+curl -X POST https://api.classroomio.com/course/download/content \
+  -H "Content-Type: application/json" \
+  -d '{
+    "courseTitle": "Web Development Fundamentals",
+    "orgName": "ClassroomIO Academy",
+    "orgTheme": "modern",
+    "lessons": [
+      {
+        "lessonTitle": "Introduction to HTML",
+        "lessonNumber": "1",
+        "lessonNote": "Learn the basics of HTML structure and elements",
+        "slideUrl": "https://example.com/slides/lesson1.pdf",
+        "video": ["https://example.com/videos/lesson1.mp4"]
+      },
+      {
+        "lessonTitle": "CSS Styling",
+        "lessonNumber": "2",
+        "lessonNote": "Master CSS for styling web pages"
+      }
+    ]
+  }' \
+  --output course-content.pdf
+```
+
+```javascript JavaScript
+const response = await fetch('https://api.classroomio.com/course/download/content', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json'
+  },
+  body: JSON.stringify({
+    courseTitle: 'Web Development Fundamentals',
+    orgName: 'ClassroomIO Academy',
+    orgTheme: 'modern',
+    lessons: [
+      {
+        lessonTitle: 'Introduction to HTML',
+        lessonNumber: '1',
+        lessonNote: 'Learn the basics of HTML structure and elements',
+        slideUrl: 'https://example.com/slides/lesson1.pdf',
+        video: ['https://example.com/videos/lesson1.mp4']
+      },
+      {
+        lessonTitle: 'CSS Styling',
+        lessonNumber: '2',
+        lessonNote: 'Master CSS for styling web pages'
+      }
+    ]
+  })
+});
+
+const blob = await response.blob();
+// Download the PDF
+```
+
+```python Python
+import requests
+
+data = {
+    'courseTitle': 'Web Development Fundamentals',
+    'orgName': 'ClassroomIO Academy',
+    'orgTheme': 'modern',
+    'lessons': [
+        {
+            'lessonTitle': 'Introduction to HTML',
+            'lessonNumber': '1',
+            'lessonNote': 'Learn the basics of HTML structure and elements',
+            'slideUrl': 'https://example.com/slides/lesson1.pdf',
+            'video': ['https://example.com/videos/lesson1.mp4']
+        },
+        {
+            'lessonTitle': 'CSS Styling',
+            'lessonNumber': '2',
+            'lessonNote': 'Master CSS for styling web pages'
+        }
+    ]
+}
+
+response = requests.post(
+    'https://api.classroomio.com/course/download/content',
+    json=data
+)
+
+with open('course-content.pdf', 'wb') as f:
+    f.write(response.content)
+```
+
+</CodeGroup>
+
+## Error Responses
+
+### Validation Error
+
+**Status Code**: `400 Bad Request`
+
+```json
+{
+  "success": false,
+  "error": "Validation error",
+  "details": "Detailed validation message"
+}
+```
+
+### Server Error
+
+**Status Code**: `500 Internal Server Error`
+
+```json
+{
+  "error": "Internal Server Error"
+}
+```
+
+## Implementation Details
+
+Both endpoints are defined in `/apps/api/src/routes/course/course.ts`:
+
+- Certificate generation uses the `generateCertificate` utility (`/apps/api/src/utils/certificate.ts`)
+- Course content PDF generation uses `generateCoursePdf` utility (`/apps/api/src/utils/course.ts`)
+- Request validation is performed using Zod schemas
+
+## Related Endpoints
+
+<CardGroup cols={2}>
+  <Card title="Lessons" icon="graduation-cap" href="/api/lessons">
+    Download individual lesson PDFs
+  </Card>
+  <Card title="Presign" icon="upload" href="/api/presign">
+    Upload course videos and documents
+  </Card>
+</CardGroup>

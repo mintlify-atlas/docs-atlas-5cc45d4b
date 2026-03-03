@@ -1,0 +1,147 @@
+---
+title: Organizations
+description: Learn about organizations in ClassroomIO and how they structure your learning platform
+---
+
+## What is an Organization?
+
+An organization is the top-level entity in ClassroomIO that represents your institution, company, or learning community. It serves as the container for all your courses, team members, and settings.
+
+Think of an organization as your own branded learning platform - each organization gets its own space with customizable branding, domain, and configuration.
+
+## Key Properties
+
+Based on the database schema, organizations have the following core properties:
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `id` | UUID | Unique identifier for the organization |
+| `name` | String | Display name of the organization |
+| `siteName` | String | Unique subdomain/site identifier (e.g., `myschool.classroomio.com`) |
+| `avatar_url` | String | Organization logo URL |
+| `settings` | JSONB | General configuration settings |
+| `landingpage` | JSONB | Landing page customization data |
+| `theme` | String | Visual theme configuration |
+| `customDomain` | String | Custom domain (e.g., `learn.myschool.com`) |
+| `isCustomDomainVerified` | Boolean | Whether the custom domain is verified |
+| `customCode` | String | Custom CSS/JS for advanced branding |
+| `favicon` | String | Custom favicon URL |
+| `created_at` | Timestamp | When the organization was created |
+
+## Customization Features
+
+Organizations support extensive customization through the `customization` object:
+
+### Dashboard Customization
+```json
+{
+  "dashboard": {
+    "community": true,
+    "exercise": true,
+    "bannerImage": "url",
+    "bannerText": "Welcome message"
+  }
+}
+```
+
+### Course Settings
+```json
+{
+  "course": {
+    "newsfeed": true,
+    "grading": true
+  }
+}
+```
+
+### Apps Configuration
+```json
+{
+  "apps": {
+    "poll": true,
+    "comments": true
+  }
+}
+```
+
+## Relationship to Other Concepts
+
+```mermaid
+graph TD
+    A[Organization] --> B[Groups]
+    A --> C[Organization Members]
+    A --> D[Community Questions]
+    A --> E[Quizzes]
+    B --> F[Courses]
+    C --> G[Profiles/Users]
+    F --> H[Lessons]
+    F --> I[Students]
+```
+
+### Organization Structure
+
+1. **Organization** (Top Level)
+   - Contains multiple **Groups**
+   - Has **Organization Members** (team members with different roles)
+   - Manages **Community Questions** for discussion
+   - Stores **Quizzes** for assessment
+
+2. **Groups** (Middle Layer)
+   - Each group represents a cohort or class
+   - Contains **Courses**
+   - Has **Group Members** (students enrolled in the group)
+
+3. **Courses** (Content Layer)
+   - Contains **Lessons** and **Assignments**
+   - Tracked through **Groups**
+
+<Note>
+Every organization gets a unique subdomain at `{siteName}.classroomio.com`. You can also configure a custom domain for a more branded experience.
+</Note>
+
+## Organization Members vs Group Members
+
+It's important to understand the distinction:
+
+- **Organization Members**: Team members who manage the platform (admins, tutors)
+- **Group Members**: Students and instructors enrolled in specific courses
+
+<Accordion title="How are permissions managed?">
+Permissions in ClassroomIO are role-based:
+
+- **ADMIN** (role_id: 1): Full control over the organization, can manage all settings, courses, and users
+- **TUTOR** (role_id: 2): Can create and manage courses but cannot modify organization settings or manage other tutors
+- **STUDENT** (role_id: 3): Can access and interact with courses they're enrolled in
+
+Roles are defined in the `role` table and referenced by both `organizationmember` and `groupmember` tables.
+</Accordion>
+
+<Accordion title="Can I have multiple organizations?">
+Yes! Each user can be a member of multiple organizations. However, each organization is completely isolated with its own:
+- Courses and content
+- Members and students
+- Branding and customization
+- Billing and subscription
+</Accordion>
+
+<Accordion title="What about billing and subscriptions?">
+Organizations can have subscription plans tracked in the `organization_plan` table:
+
+- Supports multiple providers (Polar, LemonSqueezy)
+- Tracks subscription status and plan details
+- Can restrict features based on plan
+- Each organization can have multiple plan records for history
+</Accordion>
+
+## Email Lists and Contacts
+
+Organizations can collect leads and manage communication:
+
+- **Email List** (`organization_emaillist`): Newsletter subscribers
+- **Contacts** (`organization_contacts`): Contact form submissions with name, email, phone, and message
+
+Both are scoped to the organization level for privacy and data separation.
+
+<Info>
+When you create a new organization, ClassroomIO automatically sets up the necessary infrastructure including default groups, roles, and permissions.
+</Info>

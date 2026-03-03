@@ -1,0 +1,316 @@
+---
+title: Demo Accounts
+description: Test accounts for development and testing ClassroomIO features.
+---
+
+
+## Overview
+
+When you set up ClassroomIO locally with Supabase, seed data is automatically created that includes demo accounts. These accounts allow you to quickly test the application without having to create accounts manually.
+
+<Callout type="info">
+This guide assumes you've completed the [Supabase setup](/contributing/supabase-setup) and have the dashboard running locally.
+</Callout>
+
+## Admin Account
+
+The admin account gives you full access to an organization with pre-populated data.
+
+### Login Credentials
+
+**Email**: `admin@test.com`
+
+**Password**: `123456`
+
+### What's Included
+
+When you log in with the admin account, you get access to:
+
+- **Demo Organization**: A fully configured organization
+- **Sample Courses**: Pre-created courses with lessons
+- **Student Accounts**: Connected to the courses
+- **Assignments**: Sample assignments and submissions
+- **All Admin Features**: Full access to organization settings
+
+### Admin Capabilities
+
+As an admin, you can test:
+
+- Creating and editing courses
+- Managing lessons and course content
+- Adding and removing students
+- Creating assignments
+- Grading submissions
+- Organization settings
+- Inviting other teachers
+- Generating certificates
+- Forum moderation
+- Analytics and reporting
+
+## Student Account
+
+Test the student experience with a pre-configured student account.
+
+<Callout type="warning">
+The specific student login credentials are created during Supabase seed. Check your Supabase Studio's auth users table for available student accounts.
+</Callout>
+
+### Student Capabilities
+
+As a student, you can test:
+
+- Viewing enrolled courses
+- Accessing lessons and content
+- Submitting assignments
+- Participating in forums
+- Tracking progress
+- Viewing grades
+- Downloading certificates
+
+## Accessing the Dashboard
+
+### Local Development
+
+1. Start your local development environment:
+   ```bash
+   pnpm dev
+   ```
+
+2. Open the dashboard:
+   ```
+   http://localhost:5173
+   ```
+
+3. Navigate to the login page:
+   ```
+   http://localhost:5173/login
+   ```
+
+4. Enter the admin credentials:
+   - Email: `admin@test.com`
+   - Password: `123456`
+
+### Gitpod Development
+
+If you're using Gitpod:
+
+1. Find the dashboard URL in the PORTS tab (port 5173)
+2. Click to open the dashboard
+3. Navigate to `/login`
+4. Use the same credentials as above
+
+## Video Tutorial
+
+Watch this tutorial to see the demo account login process:
+
+<div style={{ display: 'flex', justifyContent: 'center', marginY: '16px' }}>
+  <iframe
+    width="560"
+    height="315"
+    src="https://www.youtube.com/embed/RfE4tQ_BEds?si=uXpYKokMg4SWMkQX"
+    title="YouTube video player"
+    frameBorder="0"
+    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+    allowFullScreen
+    style={{ borderRadius: '8px' }}
+  ></iframe>
+</div>
+
+## Test Data
+
+The seed data includes:
+
+### Organizations
+
+- Demo organization with configured settings
+- Sample branding and customization
+- Billing information (for testing subscription features)
+
+### Courses
+
+- Multiple sample courses
+- Various course types (live, self-paced, etc.)
+- Complete lesson content
+- Assignments and quizzes
+
+### Users
+
+- Admin users
+- Teacher accounts
+- Student accounts
+- Different permission levels
+
+### Content
+
+- Lesson materials
+- Video content references
+- PDF documents
+- Assignment submissions
+- Forum posts and comments
+
+## Creating Additional Test Accounts
+
+While the demo accounts are useful, you may want to create additional test accounts:
+
+### Via UI (Recommended)
+
+1. Log out of the admin account
+2. Go to the signup page: `http://localhost:5173/signup`
+3. Create a new account
+4. Verify the email in Inbucket: `http://127.0.0.1:54324`
+
+### Via Supabase Studio
+
+1. Open Supabase Studio: `http://127.0.0.1:54323`
+2. Go to **Authentication** > **Users**
+3. Click **Add User**
+4. Fill in the user details
+5. Click **Create User**
+
+### Via SQL
+
+Run custom SQL in Supabase Studio's SQL Editor:
+
+```sql
+INSERT INTO auth.users (email, encrypted_password, email_confirmed_at)
+VALUES (
+  'newuser@test.com',
+  crypt('password123', gen_salt('bf')),
+  NOW()
+);
+```
+
+## Resetting Test Data
+
+If you've modified the test data and want to reset it:
+
+### Reset Supabase Database
+
+```bash
+supabase db reset
+```
+
+This will:
+
+- Drop all tables
+- Re-run all migrations
+- Re-seed the database with original test data
+- Reset demo account credentials
+
+<Callout type="warning">
+This will delete ALL data in your local database, including any custom data you've created.
+</Callout>
+
+## Testing Different Scenarios
+
+### Testing as Admin
+
+Use the admin account to test:
+
+- Course creation and management
+- Student enrollment
+- Assignment grading
+- Organization settings
+- Billing and subscriptions
+- Analytics dashboards
+
+### Testing as Student
+
+Create or use a student account to test:
+
+- Course enrollment process
+- Lesson navigation
+- Assignment submission
+- Progress tracking
+- Certificate generation
+
+### Testing Multi-Tenant Features
+
+Create multiple organizations to test:
+
+- Organization isolation
+- Custom domains (if configured)
+- Different branding per organization
+- Separate user bases
+
+## Email Testing with Inbucket
+
+All emails sent during testing are captured in Inbucket:
+
+1. Access Inbucket at `http://127.0.0.1:54324`
+2. Check for emails sent to test accounts
+3. Test email features like:
+   - Email verification
+   - Password reset
+   - Course invitations
+   - Assignment notifications
+
+## Common Scenarios
+
+### Testing Course Creation
+
+1. Log in as admin
+2. Create a new course
+3. Add lessons and content
+4. Enroll student accounts
+5. Test from student perspective
+
+### Testing Assignment Workflow
+
+1. As admin: Create an assignment
+2. Log in as student
+3. Submit the assignment
+4. Log back in as admin
+5. Grade the submission
+
+### Testing Authentication
+
+1. Test password reset flow
+2. Test email verification
+3. Test session management
+4. Test role-based access
+
+## Troubleshooting
+
+### Cannot Login
+
+If you can't log in with demo accounts:
+
+1. Verify Supabase is running: `supabase status`
+2. Check that migrations ran successfully
+3. Reset the database: `supabase db reset`
+4. Verify the `.env` file has correct Supabase credentials
+
+### No Test Data
+
+If you don't see any test data:
+
+1. Check that seed files ran during `supabase start`
+2. Manually reset: `supabase db reset`
+3. Check Supabase Studio for data
+
+### Password Not Working
+
+Ensure you're using:
+
+- Email: `admin@test.com` (lowercase)
+- Password: `123456` (exactly as shown)
+
+## Security Note
+
+<Callout type="warning">
+These demo accounts are for **local development only**. Never use these credentials in production or share them publicly.
+</Callout>
+
+For production deployments:
+
+- Use strong, unique passwords
+- Enable two-factor authentication
+- Follow security best practices
+- Regularly rotate credentials
+
+## Next Steps
+
+- Explore the [local development workflow](/contributing/local-development)
+- Learn about [Supabase features](/contributing/supabase-setup)
+- Start contributing to ClassroomIO!

@@ -1,0 +1,256 @@
+---
+title: 'Multi-Teacher Support'
+description: 'Collaborate with other instructors to co-teach courses and share teaching responsibilities'
+---
+
+## Overview
+
+ClassroomIO's multi-teacher feature enables multiple instructors to collaborate on the same course, manage students together, and share teaching responsibilities. This is ideal for large courses, team teaching, and leveraging diverse expertise.
+
+## Role-Based Access
+
+### User Roles
+
+ClassroomIO supports three primary roles within a course:
+
+<CardGroup cols={3}>
+  <Card title="Admin" icon="crown">
+    Full control over the course including settings, content, people management, and deletion.
+  </Card>
+  <Card title="Tutor" icon="chalkboard-user">
+    Can manage content, grade assignments, and interact with students. Cannot delete the course.
+  </Card>
+  <Card title="Student" icon="graduation-cap">
+    Access to course materials, can submit assignments, and participate in discussions.
+  </Card>
+</CardGroup>
+
+### Permission Levels
+
+| Feature | Admin | Tutor | Student |
+|---------|-------|-------|----------|
+| View course content | ✓ | ✓ | ✓ |
+| Edit lessons | ✓ | ✓ | ✗ |
+| Grade assignments | ✓ | ✓ | ✗ |
+| Add/remove students | ✓ | ✓ | ✗ |
+| Add/remove tutors | ✓ | ✗ | ✗ |
+| Modify course settings | ✓ | ✗ | ✗ |
+| Delete course | ✓ | ✗ | ✗ |
+| Issue certificates | ✓ | ✓ | ✗ |
+| View analytics | ✓ | ✓ | ✗ |
+
+## Adding Team Members
+
+### Inviting Tutors
+
+1. Navigate to the **People** tab in your course
+2. Click **Invite Members** or the invite button
+3. Enter the email address of the instructor
+4. Select **Tutor** as the role
+5. Click **Send Invitation**
+
+The invited instructor will receive an email with a link to accept the invitation and join the course.
+
+<Note>
+Invited tutors must have a ClassroomIO account to accept the invitation. They can create one using the invitation link.
+</Note>
+
+### Bulk Invitations
+
+To invite multiple tutors at once:
+1. Open the invitation modal
+2. Enter multiple email addresses (one per line or comma-separated)
+3. Select the role for all invitees
+4. Send all invitations simultaneously
+
+## Managing Team Members
+
+### Viewing Team Members
+
+The **People** page displays all course members with:
+- Profile picture and name
+- Email address (partially obscured for students)
+- Role badge (Admin, Tutor, or Student)
+- Join date
+- Action buttons
+
+### Filtering Members
+
+Use the filter dropdown to view:
+- **All**: Everyone in the course
+- **Admins**: Course administrators only
+- **Tutors**: All teaching staff
+- **Students**: Enrolled learners
+
+### Searching Members
+
+Use the search bar to quickly find team members by:
+- Full name
+- Email address
+- Username
+
+### Removing Team Members
+
+<Warning>
+Removing a tutor or admin removes their access to the course immediately. This action cannot be undone.
+</Warning>
+
+To remove a team member:
+1. Navigate to the **People** tab
+2. Find the person you want to remove
+3. Click the delete icon (trash can)
+4. Confirm the removal
+
+## Collaborative Teaching
+
+### Content Creation
+
+All admins and tutors can:
+- Create and edit lessons
+- Upload materials (videos, documents, slides)
+- Design exercises and quizzes
+- Organize lesson structure
+
+**Best Practice**: Assign specific lessons or modules to individual tutors to avoid conflicts.
+
+### Student Support
+
+Tutors can independently:
+- Respond to questions in the community forum
+- Grade student submissions
+- View individual student progress
+- Provide feedback on assignments
+
+### Grading Workflow
+
+With multiple tutors:
+1. **Divide Submissions**: Split grading responsibilities by sections or students
+2. **Consistent Rubrics**: Use shared grading criteria for fairness
+3. **Review System**: Have a lead tutor review grades for consistency
+4. **Communication**: Use external tools to coordinate grading schedules
+
+## Organization-Level Teams
+
+<Note>
+Organization teams are available on paid plans and require upgrade from the free tier.
+</Note>
+
+### Setting Up Organization Teams
+
+1. Navigate to **Settings** > **Teams**
+2. Click **Invite Team Members**
+3. Add team members with their email addresses
+4. Assign organization-level roles
+
+Organization team members can:
+- Access multiple courses within the organization
+- Manage organization settings (admins only)
+- Create new courses
+- View organization-wide analytics
+
+### Organization Roles
+
+- **Organization Admin**: Full control over all courses and settings
+- **Organization Member**: Can be assigned to specific courses as needed
+
+## Use Cases
+
+### University Courses
+
+**Scenario**: A professor teaches a large class with 200+ students.
+
+**Solution**:
+- Professor is the course admin
+- Add 3-4 teaching assistants as tutors
+- TAs handle grading and student questions
+- Professor focuses on content and high-level decisions
+
+### Corporate Training Programs
+
+**Scenario**: Training department delivers onboarding across multiple locations.
+
+**Solution**:
+- Training manager creates the course
+- Regional trainers added as tutors
+- Each tutor manages their location's students
+- Consistent content with localized support
+
+### Online Course Marketplace
+
+**Scenario**: Expert creates course but needs help managing operations.
+
+**Solution**:
+- Subject matter expert as admin (content)
+- Community manager as tutor (student engagement)
+- Grading specialist as tutor (assessments)
+- Team divides responsibilities by expertise
+
+### Co-Teaching Arrangements
+
+**Scenario**: Two instructors with complementary skills co-teach.
+
+**Solution**:
+- Both instructors are course admins
+- Each manages specific modules
+- Shared grading responsibilities
+- Collaborative decision-making
+
+## Best Practices
+
+### Clear Communication
+
+1. **Define Roles**: Document who is responsible for what
+2. **Regular Check-ins**: Schedule team meetings to coordinate
+3. **Shared Resources**: Use a shared document for notes and decisions
+4. **Student-Facing Unity**: Present as a unified teaching team
+
+### Access Management
+
+1. **Principle of Least Privilege**: Give minimum necessary access
+2. **Regular Audits**: Review team members periodically
+3. **Offboarding**: Remove access when team members leave
+4. **Emergency Contacts**: Ensure multiple admins for continuity
+
+### Quality Control
+
+1. **Content Review**: Have peer review for new lessons
+2. **Grading Calibration**: Align on grading standards before starting
+3. **Feedback Templates**: Create consistent feedback frameworks
+4. **Student Experience**: Ensure all tutors provide similar quality support
+
+### Conflict Resolution
+
+<Warning>
+Only admins can resolve conflicts between team members. Establish clear escalation procedures.
+</Warning>
+
+- Set decision-making hierarchy
+- Document disagreement resolution process
+- Use course admin as final decision maker
+- Focus on student experience first
+
+## Limitations
+
+### Free Plan
+- Limited organization team features
+- Basic collaboration tools
+- No organization-wide team management
+
+### Paid Plans
+- Full multi-teacher support
+- Organization team management
+- Advanced collaboration features
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Course Management" icon="book" href="/features/course-management">
+    Learn how to set up courses for team teaching
+  </Card>
+  <Card title="Analytics" icon="chart-bar" href="/features/analytics">
+    Track team performance and student outcomes
+  </Card>
+  <Card title="Community Forum" icon="comments" href="/features/community-forum">
+    Collaborate with students and co-teachers
+  </Card>
+</CardGroup>

@@ -1,0 +1,220 @@
+---
+title: Code Standards
+description: Coding conventions, formatting, and best practices for ClassroomIO development.
+---
+
+## Overview
+
+ClassroomIO maintains strict code quality standards to ensure consistency, readability, and maintainability across the codebase. This guide outlines the coding conventions, linting rules, and commit message formats used in the project.
+
+## Code Formatting
+
+### Prettier Configuration
+
+The project uses Prettier for automatic code formatting with the following settings:
+
+```json
+{
+  "useTabs": false,
+  "singleQuote": true,
+  "trailingComma": "none",
+  "printWidth": 100,
+  "plugins": ["prettier-plugin-svelte", "prettier-plugin-tailwindcss"]
+}
+```
+
+**Key formatting rules:**
+- Use spaces instead of tabs
+- Use single quotes for strings
+- No trailing commas
+- Maximum line width of 100 characters
+- Svelte and Tailwind CSS plugins are automatically applied
+
+### Running Prettier
+
+```bash
+# Format all files
+npm run format
+
+# Or from root
+pnpm format
+```
+
+## Linting
+
+### ESLint Configuration
+
+The project uses ESLint with a custom Svelte configuration:
+
+```javascript
+module.exports = {
+  extends: ['custom/svelte'],
+  rules: {
+    '@typescript-eslint/ban-ts-comment': 'off'
+  }
+};
+```
+
+### Running ESLint
+
+```bash
+# Run linter
+npm run lint
+
+# Or from root
+pnpm lint
+```
+
+## Commit Message Format
+
+ClassroomIO follows a conventional commit message format. Commit messages should clearly describe the change and follow this pattern:
+
+### Format
+
+```
+type: brief description of the change
+```
+
+### Commit Types
+
+- **feat:** New features or functionality
+- **fix:** Bug fixes
+- **chore:** Maintenance tasks, configuration updates
+- **docs:** Documentation changes
+- **refactor:** Code refactoring without functionality changes
+- **test:** Adding or updating tests
+- **style:** Code style changes (formatting, whitespace)
+
+### Examples
+
+```bash
+feat: implement comprehensive migration guide for transitioning documentation
+fix: urgent fix for lessons not saving after moving to another lesson
+chore: update vercel.json to ensure consistent trailing slashes
+docs: update API documentation for course endpoints
+```
+
+## File Organization
+
+### Project Structure
+
+The monorepo is organized using Turbo with the following structure:
+
+```
+classroomio/
+├── apps/
+│   ├── dashboard/          # Main application
+│   │   └── src/
+│   │       ├── lib/
+│   │       │   ├── components/  # Reusable UI components
+│   │       │   ├── utils/       # Utility functions
+│   │       │   ├── mocks/       # Mock data for testing
+│   │       │   └── config.ts    # Configuration
+│   │       └── routes/          # SvelteKit routes
+│   ├── api/                # Backend API
+│   ├── docs/               # Documentation site
+│   ├── course-app/         # Course application
+│   └── classroomio-com/    # Marketing site
+├── packages/
+│   ├── shared/             # Shared utilities
+│   ├── course-app/         # Course app package
+│   └── tsconfig/           # Shared TypeScript configs
+└── supabase/               # Database and backend
+```
+
+### Component Organization
+
+Components should be organized in a hierarchical structure:
+
+```
+components/
+├── Course/
+│   ├── components/
+│   │   └── Lesson/
+│   │       └── Materials/
+│   │           └── components/
+│   └── Course.svelte
+├── Apps/
+│   └── components/
+└── AI/
+    └── AIButton/
+```
+
+### Naming Conventions
+
+- **Components:** PascalCase (e.g., `CustomPromptBtn.svelte`)
+- **Utilities:** camelCase (e.g., `formatYoutubeVideo.ts`)
+- **Types/Interfaces:** PascalCase (e.g., `PopoverProps`)
+- **Constants:** UPPER_SNAKE_CASE (e.g., `RAPID_API_KEY`)
+- **Files:** kebab-case for configs (e.g., `tailwind.config.js`)
+
+## TypeScript Standards
+
+### Configuration
+
+The project uses TypeScript 5.1.6+ with strict type checking:
+
+```typescript
+// Use explicit types for props
+export let className = '';
+export let handleInsert = (v: string) => {};
+export let defaultPrompt = '';
+
+// Import types properly
+import type { PopoverProps } from 'carbon-components-svelte/types/Popover/Popover.svelte';
+```
+
+### Best Practices
+
+- Always define types for function parameters and return values
+- Use `type` imports for type-only imports
+- Avoid `any` type unless absolutely necessary
+- Use TypeScript's strict mode features
+
+## Code Quality Checklist
+
+Before submitting a pull request:
+
+- [ ] Run `pnpm format` to format your code
+- [ ] Run `pnpm lint` and fix all linting errors
+- [ ] Ensure all tests pass with `pnpm test`
+- [ ] Follow the commit message format
+- [ ] Update documentation if needed
+- [ ] Test your changes in development mode
+
+## Environment Files
+
+Never commit sensitive files:
+
+- `.env` files
+- `credentials.json`
+- Any files containing API keys or secrets
+
+Always use `.env.example` as a template for required environment variables.
+
+## Monorepo Commands
+
+```bash
+# Build all packages
+pnpm build
+
+# Run development mode
+pnpm dev
+
+# Clean all node_modules and build artifacts
+pnpm clean
+
+# Run tests
+pnpm test
+
+# Start specific app
+pnpm dashboard:start
+pnpm api:start
+```
+
+## Additional Resources
+
+- [ESLint Documentation](https://eslint.org/docs/latest/)
+- [Prettier Documentation](https://prettier.io/docs/)
+- [Conventional Commits](https://www.conventionalcommits.org/)
+- [TypeScript Handbook](https://www.typescriptlang.org/docs/)

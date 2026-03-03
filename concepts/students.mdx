@@ -1,0 +1,414 @@
+---
+title: Students
+description: Understanding student management and enrollment in ClassroomIO
+---
+
+## What is a Student?
+
+In ClassroomIO, a student is a user enrolled in one or more courses. Students are represented as **group members** with a specific role (`role_id = 3`).
+
+The student concept spans across multiple tables to track enrollment, progress, submissions, and participation.
+
+## Student Identity
+
+Students have a layered identity system:
+
+```mermaid
+graph TD
+    A[Profile - Global Identity] --> B[Organization Member - Org Access]
+    A --> C[Group Member - Course Enrollment]
+    C --> D[Student in Course 1]
+    C --> E[Student in Course 2]
+    B --> F[Can be both student and teacher]
+```
+
+### Profile (Global Identity)
+
+The base user profile shared across all organizations:
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `id` | UUID | Unique user identifier (from auth.users) |
+| `fullname` | String | Student's full name |
+| `username` | String | Unique username |
+| `email` | String | Email address |
+| `avatar_url` | String | Profile picture URL |
+| `role` | String | Global role (optional) |
+| `goal` | String | Learning goals |
+| `source` | String | How they found the platform |
+| `metadata` | JSON | Additional profile data |
+| `telegram_chat_id` | Number | For Telegram notifications |
+
+### Organization Member
+
+Connection to an organization (optional for students):
+
+```typescript
+interface OrganizationMember {
+  id: number;
+  organization_id: UUID;
+  profile_id: UUID;
+  role_id: number;  // Can be ADMIN, TUTOR, or STUDENT
+  email: string;
+  verified: boolean;
+}
+```
+
+### Group Member (Course Enrollment)
+
+The actual course enrollment:
+
+```typescript
+interface GroupMember {
+  id: UUID;
+  group_id: UUID;           // Which course cohort
+  profile_id: UUID;         // Link to profile
+  role_id: number;          // 3 = STUDENT
+  email: string;            // Invited email (if not yet registered)
+  assigned_student_id: string;  // Custom student ID (e.g., "STU-001")
+  created_at: Timestamp;    // Enrollment date
+}
+```
+
+<Note>
+A student can have `profile_id` OR `email` (not both initially). When invited by email, they don't have a profile yet. Once they sign up, the `profile_id` is linked.
+</Note>
+
+## Student Enrollment
+
+Students can join courses in several ways:
+
+### 1. Direct Enrollment (Invited)
+
+```typescript
+// Teacher invites student by email
+{
+  group_id: 'course-group-id',
+  email: 'student@example.com',
+  role_id: 3,
+  profile_id: null  // Will be linked when they sign up
+}
+```
+
+### 2. Self-Enrollment
+
+```typescript
+// Student joins from course page
+{
+  group_id: 'course-group-id',
+  profile_id: 'existing-user-id',
+  role_id: 3,
+  email: profile.email
+}
+```
+
+### 3. Payment-Based Enrollment
+
+For paid courses:
+1. Student submits payment proof
+2. Teacher receives notification (`api/email/course/student_prove_payment`)
+3. Teacher approves enrollment
+4. Student gets access
+
+<Accordion title="What happens when a student is invited?">
+When a teacher invites a student by email:
+
+1. **Group member created** with email but no profile_id
+2. **Invitation email sent** with signup link
+3. **Student signs up** using the invite link
+4. **Profile created** and linked to group member
+5. **Welcome email sent** (`api/email/course/student_welcome`)
+6. **Teacher notified** (`api/email/course/teacher_student_joined`)
+
+The student now has full access to the course.
+</Accordion>
+
+## Student Roles and Permissions
+
+Students (role_id = 3) can:
+
+- View lessons and course content
+- Complete exercises and submit answers
+- Mark lessons as complete
+- Post comments on lessons (if enabled)
+- Participate in polls
+- View their grades and progress
+- Download certificates (if earned)
+- Ask questions in the community
+
+Students cannot:
+
+- Edit course content
+- See other students' submissions
+- Access teacher/admin features
+- Invite other students
+- Change course settings
+
+## Student Progress Tracking
+
+Multiple systems track student progress:
+
+### Lesson Completion
+
+```typescript
+interface LessonCompletion {
+  lesson_id: UUID;
+  profile_id: UUID;     // The student
+  is_complete: boolean;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+```
+
+Tracks which lessons a student has completed.
+
+### Exercise Submissions
+
+```typescript
+interface Submission {
+  exercise_id: UUID;
+  submitted_by: UUID;   // groupmember.id
+  status_id: number;    // Submitted, In Progress, Graded
+  total: number;        // Points earned
+}
+```
+
+Tracks assignment completion and grades.
+
+### Attendance (Live Classes)
+
+```typescript
+interface GroupAttendance {
+  lesson_id: UUID;
+  student_id: UUID;     // groupmember.id
+  course_id: UUID;
+  is_present: boolean;
+}
+```
+
+Tracks attendance at live class sessions.
+
+### Progress Metrics
+
+The system calculates:
+
+```typescript
+interface ProfileCourseProgress {
+  lessons_completed: number;
+  lessons_count: number;
+  exercises_completed: number;
+  exercises_count: number;
+}
+
+// Progress percentage
+const progress = (lessons_completed / lessons_count) * 100;
+```
+
+## Student Dashboard
+
+Students see a personalized view:
+
+### Enrolled Courses
+
+Retrieved via `get_courses(org_id, profile_id)`:
+
+```typescript
+{
+  id: UUID,
+  title: string,
+  progress_rate: number,  // Lessons completed
+  total_lessons: number,
+  role_id: number,        // Always 3 for students
+}
+```
+
+### Upcoming Lessons
+
+Retrieved via `get_user_upcoming_lessons(profile_id, org_id)`:
+
+```typescript
+{
+  course_id: UUID,
+  course_title: string,
+  lesson_id: UUID,
+  lesson_title: string,
+  lesson_at: Timestamp,   // When it's scheduled
+  call_url: string,       // Video call link
+  is_complete: boolean
+}
+```
+
+### Exercise Status
+
+Retrieved via `get_student_exercises(org_id, profile_id)`:
+
+```typescript
+{
+  exercise_id: UUID,
+  exercise_title: string,
+  lesson_id: UUID,
+  lesson_title: string,
+  status_id: number,  // Submission status
+  total: number       // Points earned
+}
+```
+
+## Student Analytics
+
+For teachers and admins, student analytics include:
+
+### Individual Student View
+
+- Course progress percentage
+- Lessons completed vs. total
+- Exercise scores and averages
+- Attendance record (for live classes)
+- Last activity timestamp
+- Time spent in course
+
+### Cohort Analytics
+
+- Average course completion rate
+- Exercise score distributions
+- At-risk students (low progress/grades)
+- Engagement metrics
+- Attendance rates
+
+<Info>
+Student analytics are available through the course analytics dashboard and can be exported for further analysis.
+</Info>
+
+## Custom Student IDs
+
+Organizations can assign custom IDs:
+
+```typescript
+{
+  assigned_student_id: 'STU-2024-001'
+}
+```
+
+Useful for:
+- Integration with existing systems
+- Grade exports
+- Official transcripts
+- Institutional requirements
+
+## Student Data and Privacy
+
+ClassroomIO implements data isolation:
+
+- Students only see their own submissions and grades
+- Row-Level Security (RLS) enforces access control
+- Students can only access courses they're enrolled in
+- Organization data is completely separated
+
+### RLS Policies
+
+The database enforces:
+
+```sql
+-- Students can only view their own profile
+CREATE POLICY "Users can view own profile"
+ON profile FOR SELECT
+USING (auth.uid() = id);
+
+-- Students can only update their own profile
+CREATE POLICY "Users can update own profile"
+ON profile FOR UPDATE
+USING (auth.uid() = id);
+```
+
+<Accordion title="Can a student be in multiple courses?">
+Yes! Students can be enrolled in multiple courses:
+
+```typescript
+// Same profile_id, different group_ids
+[
+  { profile_id: 'user-123', group_id: 'course-1-group' },
+  { profile_id: 'user-123', group_id: 'course-2-group' },
+  { profile_id: 'user-123', group_id: 'course-3-group' }
+]
+```
+
+Each enrollment is independent with separate:
+- Progress tracking
+- Submissions
+- Attendance
+- Completion status
+</Accordion>
+
+<Accordion title="Can a user be both student and teacher?">
+Absolutely! The same profile can have different roles in different contexts:
+
+```typescript
+// User is a teacher in Course A
+{ profile_id: 'user-123', group_id: 'course-a-group', role_id: 2 }
+
+// Same user is a student in Course B
+{ profile_id: 'user-123', group_id: 'course-b-group', role_id: 3 }
+```
+
+This is common in peer learning and teacher training scenarios.
+</Accordion>
+
+<Accordion title="What about student certificates?">
+When a student completes a course:
+
+1. System checks `course.is_certificate_downloadable`
+2. Verifies student has completed required lessons/exercises
+3. Generates certificate using `course.certificate_theme`
+4. Student can download from their dashboard
+
+Certificate data includes:
+- Student name (from profile)
+- Course title and description
+- Completion date
+- Organization branding
+- Unique certificate ID
+
+Certificates are configured via `course.metadata.certificate`.
+</Accordion>
+
+## Student Communication
+
+Students receive emails for:
+
+- **Welcome**: When joining a course
+- **Submission graded**: When teacher grades their work
+- **Upcoming lesson**: Reminder for live classes
+- **Course updates**: Announcements via newsfeed
+- **Certificate ready**: When they've earned a certificate
+
+All email templates are customizable per organization.
+
+<Note>
+Email notifications require proper SMTP configuration at the organization level. Students can also opt-in to Telegram notifications via their profile settings.
+</Note>
+
+## Relationship to Other Concepts
+
+```mermaid
+graph TD
+    A[Profile] --> B[Group Member]
+    B --> C[Course via Group]
+    C --> D[Lessons]
+    C --> E[Exercises]
+    B --> F[Lesson Completion]
+    B --> G[Submissions]
+    B --> H[Attendance]
+    B --> I[Comments]
+    D --> F
+    E --> G
+    D --> H
+    D --> I
+```
+
+- **Profile**: Global user identity
+- **Group Member**: Course enrollment
+- **Lesson Completion**: Progress tracking
+- **Submissions**: Exercise attempts and grades
+- **Attendance**: Live class participation
+- **Comments**: Lesson discussions
+
+All student data is linked through the `profile_id` or `groupmember.id` for proper tracking and reporting.

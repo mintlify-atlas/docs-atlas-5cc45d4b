@@ -1,0 +1,545 @@
+---
+title: Updates & Upgrades
+description: Keep your ClassroomIO installation up-to-date with the latest features and security patches
+---
+
+## Overview
+
+Keeping ClassroomIO updated ensures you have the latest features, bug fixes, and security patches. This guide covers update procedures for both Docker-based and manual installations.
+
+## Version Information
+
+<Info>
+  Current ClassroomIO version: **v0.1.13**
+  
+  Check the [releases page](https://github.com/ClassroomIO/ClassroomIO/releases) for the latest version.
+</Info>
+
+## Before You Update
+
+<Warning>
+  Always create a complete backup before updating. See the [Backup & Restore guide](/self-hosting/backup-restore).
+</Warning>
+
+### Pre-Update Checklist
+
+<Steps>
+  <Step title="Backup your data">
+    Create a complete database and storage backup:
+    ```bash
+    # Database backup
+    pg_dump -h YOUR_HOST -U YOUR_USER classroomio | gzip > backup_$(date +%Y%m%d).sql.gz
+    
+    # Backup environment files
+    cp .env .env.backup
+    cp docker-compose.yaml docker-compose.yaml.backup
+    ```
+  </Step>
+  
+  <Step title="Review release notes">
+    Check the [changelog](https://github.com/ClassroomIO/ClassroomIO/releases) for:
+    - Breaking changes
+    - New environment variables required
+    - Database migrations
+    - Deprecated features
+  </Step>
+  
+  <Step title="Test in staging">
+    If possible, test the update in a staging environment first to identify potential issues.
+  </Step>
+  
+  <Step title="Schedule maintenance window">
+    Plan for brief downtime during the update process. Notify users in advance.
+  </Step>
+</Steps>
+
+## Docker Updates
+
+### Using Docker Compose
+
+For deployments using Docker Compose (recommended method):
+
+```bash
+# 1. Navigate to your ClassroomIO directory
+cd /path/to/classroomio
+
+# 2. Pull the latest images
+docker-compose pull
+
+# 3. Stop running containers
+docker-compose down
+
+# 4. Start with new images
+docker-compose up -d
+
+# 5. Verify services are running
+docker-compose ps
+
+# 6. Check logs for errors
+docker-compose logs -f
+```
+
+### Updating to Specific Version
+
+To update to a specific version, modify your `docker-compose.yaml`:
+
+```yaml
+services:
+  api:
+    image: classroomio/api:v0.1.13  # Specify version
+    # ... rest of configuration
+
+  dashboard:
+    image: classroomio/dashboard:v0.1.13  # Specify version
+    # ... rest of configuration
+```
+
+Then apply the update:
+
+```bash
+docker-compose pull
+docker-compose up -d
+```
+
+### Rolling Back Docker Update
+
+If the update causes issues:
+
+```bash
+# 1. Stop current containers
+docker-compose down
+
+# 2. Restore previous docker-compose.yaml
+cp docker-compose.yaml.backup docker-compose.yaml
+
+# 3. Pull previous version
+docker-compose pull
+
+# 4. Restore database if needed
+gunzip -c backup_20240315.sql.gz | psql -h localhost -U postgres classroomio
+
+# 5. Start services
+docker-compose up -d
+```
+
+## Manual Installation Updates
+
+### Updating from Source
+
+For installations built from source:
+
+```bash
+# 1. Navigate to source directory
+cd /path/to/classroomio
+
+# 2. Fetch latest changes
+git fetch origin
+
+# 3. Check available versions
+git tag -l
+
+# 4. Checkout desired version
+git checkout v0.1.13
+
+# 5. Install dependencies
+pnpm install
+
+# 6. Build applications
+pnpm run build
+
+# 7. Restart services
+pnpm run dashboard:start
+pnpm run api:start
+```
+
+### Updating Node.js
+
+ClassroomIO requires Node.js v20.19.3 or higher:
+
+```bash
+# Check current version
+node --version
+
+# Using nvm (recommended)
+nvm install 20.19.3
+nvm use 20.19.3
+
+# Verify installation
+node --version
+```
+
+## Database Migrations
+
+### Checking for Pending Migrations
+
+ClassroomIO uses Supabase for database management. Check for new migrations:
+
+```bash
+# View migration status
+supabase migration list
+
+# Check for differences
+supabase db diff
+```
+
+### Applying Migrations
+
+<Warning>
+  Always backup your database before applying migrations.
+</Warning>
+
+#### Automatic Migration (Docker)
+
+Migrations are typically applied automatically when containers start. Check logs:
+
+```bash
+docker-compose logs dashboard | grep migration
+```
+
+#### Manual Migration
+
+For manual installations:
+
+```bash
+# 1. Link to your Supabase project
+supabase link --project-ref YOUR_PROJECT_ID
+
+# 2. Apply all pending migrations
+supabase db push --include-all
+
+# 3. Verify migration success
+supabase migration list
+```
+
+### Migration Troubleshooting
+
+If migrations fail:
+
+```bash
+# Check migration errors
+supabase db push --dry-run
+
+# View detailed migration logs
+tail -f /var/log/postgresql/postgresql.log
+
+# Rollback last migration (if needed)
+supabase migration repair --status reverted
+```
+
+## Environment Variable Updates
+
+### Checking for New Variables
+
+Compare your `.env` with the latest `.env.example`:
+
+```bash
+# Download latest example file
+curl -o .env.example.new https://raw.githubusercontent.com/ClassroomIO/ClassroomIO/main/apps/dashboard/.env.example
+
+# Compare files
+diff .env.example .env.example.new
+```
+
+### Common New Variables
+
+Recent versions may include:
+
+```bash
+# Version 0.1.13+ additions
+PUBLIC_IP_REGISTRY_KEY=your_key_here
+PUBLIC_SERVER_URL=https://api.yourdomain.com
+PUBLIC_IS_SELFHOSTED=true
+
+# Update your .env file
+echo "PUBLIC_IP_REGISTRY_KEY=your_key_here" >> .env
+```
+
+### Reloading Environment Variables
+
+```bash
+# For Docker deployments
+docker-compose down
+docker-compose up -d
+
+# For manual installations
+# Restart Node.js processes or use pm2
+pm2 reload all
+```
+
+## Handling Breaking Changes
+
+### Major Version Updates
+
+Breaking changes are documented in release notes. Common scenarios:
+
+#### Database Schema Changes
+
+```bash
+# Example: Column renamed in v0.2.0
+# Migration script provided in release notes
+psql -h localhost -U postgres classroomio << EOF
+ALTER TABLE course RENAME COLUMN old_name TO new_name;
+EOF
+```
+
+#### API Changes
+
+If you've integrated with ClassroomIO's API:
+
+1. Review API changelog in release notes
+2. Update integration code
+3. Test endpoints in staging environment
+4. Update API version in requests
+
+#### Configuration Changes
+
+Some updates may require configuration restructuring:
+
+```bash
+# Example: Moving from old to new config format
+# Backup old config
+cp config.json config.json.backup
+
+# Use provided migration script
+node scripts/migrate-config.js
+```
+
+### Deprecation Warnings
+
+Watch for deprecation notices in logs:
+
+```bash
+# Check for deprecation warnings
+docker-compose logs dashboard | grep -i "deprecat"
+
+# Plan to update deprecated features before removal
+```
+
+## Zero-Downtime Updates
+
+For production environments requiring high availability:
+
+### Blue-Green Deployment
+
+```bash
+# 1. Set up parallel environment (green)
+docker-compose -f docker-compose.green.yaml up -d
+
+# 2. Verify green environment
+curl http://green.yourdomain.com/health
+
+# 3. Update load balancer to point to green
+# (Using nginx example)
+nginx -s reload
+
+# 4. Monitor for issues
+docker-compose -f docker-compose.green.yaml logs -f
+
+# 5. If successful, remove old environment (blue)
+docker-compose -f docker-compose.blue.yaml down
+```
+
+### Rolling Updates
+
+Update one service at a time:
+
+```bash
+# Update API first
+docker-compose up -d --no-deps api
+
+# Wait and verify
+sleep 30
+curl http://localhost:3081/health
+
+# Update dashboard
+docker-compose up -d --no-deps dashboard
+```
+
+## Post-Update Verification
+
+### Health Checks
+
+```bash
+# Check service status
+docker-compose ps
+
+# API health check
+curl http://localhost:3081/health
+
+# Dashboard health check
+curl http://localhost:3082/
+
+# Database connectivity
+psql -h localhost -U postgres -d classroomio -c "SELECT version();"
+```
+
+### Smoke Testing
+
+<AccordionGroup>
+  <Accordion title="Authentication">
+    - Log in with existing account
+    - Create new test account
+    - Password reset functionality
+    - OAuth providers (if configured)
+  </Accordion>
+
+  <Accordion title="Core Features">
+    - Create new course
+    - Add lesson to course
+    - Upload media files
+    - Enroll student
+    - Submit assignment
+    - View analytics
+  </Accordion>
+
+  <Accordion title="Integrations">
+    - Email delivery (check SMTP logs)
+    - Storage uploads (Supabase/Cloudflare)
+    - External API connections
+    - Payment processing (if applicable)
+  </Accordion>
+
+  <Accordion title="Performance">
+    - Page load times
+    - Database query performance
+    - API response times
+    - Resource usage (CPU, memory)
+  </Accordion>
+</AccordionGroup>
+
+### Monitoring
+
+Watch logs for errors after update:
+
+```bash
+# Real-time log monitoring
+docker-compose logs -f --tail=100
+
+# Filter for errors
+docker-compose logs | grep -i error
+
+# Check specific service
+docker-compose logs dashboard | tail -50
+```
+
+## Automated Updates
+
+### Using Watchtower
+
+Automate Docker image updates with Watchtower:
+
+```yaml
+# Add to docker-compose.yaml
+services:
+  # ... existing services ...
+
+  watchtower:
+    image: containrrr/watchtower
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      - WATCHTOWER_POLL_INTERVAL=86400  # Check daily
+      - WATCHTOWER_CLEANUP=true
+      - WATCHTOWER_INCLUDE_STOPPED=true
+      - WATCHTOWER_NOTIFICATIONS=email
+      - WATCHTOWER_NOTIFICATION_EMAIL_TO=admin@yourdomain.com
+```
+
+<Warning>
+  Automated updates are convenient but risky. Always test updates in staging first and maintain good backup practices.
+</Warning>
+
+## Update Schedule Recommendations
+
+### Frequency Guidelines
+
+- **Security patches**: Apply immediately (within 24-48 hours)
+- **Minor updates**: Monthly during planned maintenance windows
+- **Major updates**: Quarterly, with thorough testing
+- **Database migrations**: Plan carefully, test extensively
+
+### Notification Setup
+
+Stay informed about new releases:
+
+1. **GitHub Watch**: Watch the [ClassroomIO repository](https://github.com/ClassroomIO/ClassroomIO) for releases
+2. **RSS Feed**: Subscribe to release feed
+3. **Community**: Join Discord/Slack for announcements
+
+## Troubleshooting Update Issues
+
+<AccordionGroup>
+  <Accordion title="Update fails to start">
+    ```bash
+    # Check container logs
+    docker-compose logs
+    
+    # Verify environment variables
+    docker-compose config
+    
+    # Check disk space
+    df -h
+    
+    # Verify port availability
+    netstat -tuln | grep -E '3081|3082'
+    ```
+  </Accordion>
+
+  <Accordion title="Database connection errors">
+    ```bash
+    # Test database connection
+    psql -h YOUR_HOST -U YOUR_USER -d classroomio -c "SELECT 1;"
+    
+    # Check Supabase credentials
+    echo $PUBLIC_SUPABASE_URL
+    echo $PUBLIC_SUPABASE_ANON_KEY
+    
+    # Verify network connectivity
+    docker network ls
+    docker network inspect classroomio_default
+    ```
+  </Accordion>
+
+  <Accordion title="Migration failures">
+    ```bash
+    # View migration status
+    supabase migration list
+    
+    # Repair failed migration
+    supabase migration repair --status reverted
+    
+    # Apply migrations manually
+    psql -h localhost -U postgres classroomio < migrations/fix.sql
+    ```
+  </Accordion>
+
+  <Accordion title="Performance degradation">
+    ```bash
+    # Monitor resource usage
+    docker stats
+    
+    # Check database performance
+    psql -h localhost -U postgres -d classroomio -c "
+      SELECT schemaname, tablename, 
+             pg_size_pretty(pg_total_relation_size(schemaname||'.'||tablename)) AS size
+      FROM pg_tables 
+      ORDER BY pg_total_relation_size(schemaname||'.'||tablename) DESC 
+      LIMIT 10;
+    "
+    
+    # Analyze slow queries
+    docker-compose logs dashboard | grep -i "slow query"
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Backup & Restore" icon="database" href="/self-hosting/backup-restore">
+    Learn backup strategies and restoration procedures
+  </Card>
+  <Card title="Troubleshooting" icon="wrench" href="/self-hosting/troubleshooting">
+    Common issues and solutions
+  </Card>
+</CardGroup>

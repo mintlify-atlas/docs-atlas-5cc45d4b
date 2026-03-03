@@ -1,0 +1,491 @@
+---
+title: Design System
+description: UI components, design patterns, and styling guidelines for ClassroomIO.
+---
+
+## Overview
+
+ClassroomIO uses a modern design system built on Tailwind CSS and Carbon Design System components. This guide covers the UI component library, design patterns, and styling approaches used throughout the application.
+
+## Technology Stack
+
+### Core Technologies
+
+- **Svelte/SvelteKit** - Component framework and app framework
+- **Tailwind CSS** - Utility-first CSS framework
+- **Carbon Design System** - IBM's open-source design system for Svelte
+- **Carbon Icons** - Icon library from Carbon Design System
+
+### Key Dependencies
+
+```json
+{
+  "carbon-components-svelte": "^0.79.0",
+  "carbon-icons-svelte": "^12.1.0",
+  "tailwindcss": "^3.3.2",
+  "@tailwindcss/typography": "^0.5.9",
+  "@tailwindcss/forms": "^0.5.4"
+}
+```
+
+## Tailwind CSS Configuration
+
+### Base Configuration
+
+```javascript
+/** @type {import('tailwindcss').Config} */
+export default {
+  darkMode: 'class',
+  content: ['./src/**/*.{html,js,svelte,ts}'],
+  theme: {
+    extend: {}
+  },
+  plugins: [
+    require('@tailwindcss/typography'),
+    require('@tailwindcss/forms')
+  ]
+};
+```
+
+### Dark Mode Support
+
+ClassroomIO supports dark mode using Tailwind's `class` strategy:
+
+```svelte
+<div class="bg-white dark:bg-gray-900">
+  <h1 class="text-gray-900 dark:text-white">Title</h1>
+</div>
+```
+
+### Tailwind Plugins
+
+- **@tailwindcss/typography** - Beautiful typographic defaults for markdown content
+- **@tailwindcss/forms** - Form styling with better defaults
+- **prettier-plugin-tailwindcss** - Automatic class sorting
+
+## Component Structure
+
+### Svelte Component Pattern
+
+Components follow this standard structure:
+
+```svelte
+<script lang="ts">
+  // Imports
+  import { ComponentName } from 'carbon-components-svelte';
+  import IconName from 'carbon-icons-svelte/lib/IconName.svelte';
+  import { t } from '$lib/utils/functions/translations';
+  
+  // Props
+  export let className = '';
+  export let handleInsert = (v: string) => {};
+  export let defaultPrompt = '';
+  
+  // Local state
+  let openPopover = false;
+  let textRef: HTMLParagraphElement;
+  
+  // Functions
+  function restart() {
+    // Implementation
+  }
+</script>
+
+<!-- Template -->
+<div class="{className}">
+  <!-- Component content -->
+</div>
+
+<style>
+  /* Scoped styles (use sparingly, prefer Tailwind) */
+</style>
+```
+
+### Component Organization
+
+Components are organized hierarchically:
+
+```
+components/
+├── AI/
+│   └── AIButton/
+│       └── CustomPromptBtn.svelte
+├── Course/
+│   ├── Course.svelte
+│   └── components/
+│       └── Lesson/
+│           └── Materials/
+│               └── components/
+├── Analytics/
+│   ├── ActivityCard.svelte
+│   └── HeroProfileCard.svelte
+├── Buttons/
+├── Avatar/
+├── Chip/
+└── Backdrop/
+```
+
+## Carbon Design System Components
+
+### Commonly Used Components
+
+```svelte
+<script lang="ts">
+  import {
+    Button,
+    Modal,
+    TextInput,
+    Loading,
+    Popover,
+    DataTable,
+    Toolbar,
+    ToolbarContent,
+    ToolbarSearch
+  } from 'carbon-components-svelte';
+  
+  import Add from 'carbon-icons-svelte/lib/Add.svelte';
+  import MagicWandFilled from 'carbon-icons-svelte/lib/MagicWandFilled.svelte';
+</script>
+
+<Button icon={Add}>Add Item</Button>
+
+<Modal
+  bind:open={modalOpen}
+  modalHeading="Confirm Action"
+  primaryButtonText="Confirm"
+  secondaryButtonText="Cancel"
+  on:click:button--secondary={() => (modalOpen = false)}
+>
+  <p>Are you sure you want to proceed?</p>
+</Modal>
+```
+
+### Using Carbon Icons
+
+```svelte
+<script lang="ts">
+  import MagicWandFilled from 'carbon-icons-svelte/lib/MagicWandFilled.svelte';
+  import IconButton from '$lib/components/IconButton/index.svelte';
+</script>
+
+<IconButton>
+  <MagicWandFilled />
+</IconButton>
+```
+
+## Styling Patterns
+
+### Utility-First Approach
+
+Prefer Tailwind utilities over custom CSS:
+
+```svelte
+<!-- Good: Using Tailwind utilities -->
+<div class="flex items-center justify-between p-4 bg-white rounded-lg shadow-md">
+  <h2 class="text-lg font-semibold text-gray-900">Title</h2>
+  <button class="px-4 py-2 text-white bg-blue-600 rounded hover:bg-blue-700">
+    Click me
+  </button>
+</div>
+
+<!-- Avoid: Custom CSS when Tailwind works -->
+<div class="custom-card">
+  <h2 class="custom-title">Title</h2>
+</div>
+
+<style>
+  .custom-card {
+    display: flex;
+    padding: 1rem;
+    /* ... */
+  }
+</style>
+```
+
+### Responsive Design
+
+Use Tailwind's responsive modifiers:
+
+```svelte
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+  <!-- Mobile: 1 column, Tablet: 2 columns, Desktop: 3 columns -->
+</div>
+
+<h1 class="text-2xl md:text-3xl lg:text-4xl font-bold">
+  Responsive Heading
+</h1>
+```
+
+### Custom Tailwind Classes
+
+When you need to reuse complex patterns, create custom utilities:
+
+```javascript
+// tailwind.config.js
+module.exports = {
+  theme: {
+    extend: {
+      spacing: {
+        '128': '32rem',
+      },
+      colors: {
+        'brand-blue': '#1e40af',
+      }
+    }
+  }
+};
+```
+
+## Design Patterns
+
+### Card Pattern
+
+```svelte
+<div class="p-6 bg-white rounded-lg shadow-md dark:bg-gray-800">
+  <h3 class="mb-2 text-xl font-semibold text-gray-900 dark:text-white">
+    Card Title
+  </h3>
+  <p class="text-gray-600 dark:text-gray-300">
+    Card content goes here.
+  </p>
+</div>
+```
+
+### Form Pattern
+
+```svelte
+<script lang="ts">
+  import { TextInput, Button } from 'carbon-components-svelte';
+  
+  let email = '';
+  let password = '';
+</script>
+
+<form class="space-y-4">
+  <TextInput
+    labelText="Email"
+    placeholder="Enter your email"
+    bind:value={email}
+  />
+  
+  <TextInput
+    type="password"
+    labelText="Password"
+    placeholder="Enter your password"
+    bind:value={password}
+  />
+  
+  <Button type="submit" class="w-full">
+    Submit
+  </Button>
+</form>
+```
+
+### Loading States
+
+```svelte
+<script lang="ts">
+  import { Loading } from 'carbon-components-svelte';
+  
+  let isLoading = false;
+</script>
+
+{#if isLoading}
+  <Loading />
+{:else}
+  <!-- Content -->
+{/if}
+```
+
+### Empty States
+
+```svelte
+<div class="flex flex-col items-center justify-center py-12 text-center">
+  <div class="mb-4 text-gray-400">
+    <!-- Icon -->
+  </div>
+  <h3 class="mb-2 text-lg font-medium text-gray-900 dark:text-white">
+    No items found
+  </h3>
+  <p class="mb-4 text-sm text-gray-600 dark:text-gray-400">
+    Get started by creating your first item.
+  </p>
+  <Button>Create Item</Button>
+</div>
+```
+
+## Color System
+
+### Primary Colors
+
+ClassroomIO uses Tailwind's default color palette with some customizations:
+
+- **Primary**: Blue (`blue-600`, `blue-700`)
+- **Success**: Green (`green-600`)
+- **Warning**: Yellow (`yellow-500`)
+- **Error**: Red (`red-600`)
+- **Neutral**: Gray (`gray-50` to `gray-900`)
+
+### Usage Example
+
+```svelte
+<button class="px-4 py-2 text-white bg-blue-600 rounded hover:bg-blue-700">
+  Primary Button
+</button>
+
+<div class="p-4 text-green-800 bg-green-100 rounded">
+  Success message
+</div>
+
+<div class="p-4 text-red-800 bg-red-100 rounded">
+  Error message
+</div>
+```
+
+## Typography
+
+### Heading Hierarchy
+
+```svelte
+<h1 class="text-4xl font-bold text-gray-900 dark:text-white">
+  Main Heading
+</h1>
+
+<h2 class="text-3xl font-semibold text-gray-900 dark:text-white">
+  Section Heading
+</h2>
+
+<h3 class="text-2xl font-semibold text-gray-900 dark:text-white">
+  Subsection Heading
+</h3>
+
+<p class="text-base text-gray-700 dark:text-gray-300">
+  Body text
+</p>
+```
+
+### Prose (Markdown Content)
+
+```svelte
+<article class="prose dark:prose-invert max-w-none">
+  {@html markdownContent}
+</article>
+```
+
+## Accessibility
+
+### Best Practices
+
+1. **Use semantic HTML**
+   ```svelte
+   <button>Click me</button>  <!-- Good -->
+   <div on:click={handler}>Click me</div>  <!-- Avoid -->
+   ```
+
+2. **Add ARIA labels**
+   ```svelte
+   <button aria-label="Close modal">
+     <Close />
+   </button>
+   ```
+
+3. **Ensure sufficient contrast**
+   ```svelte
+   <!-- Good contrast -->
+   <p class="text-gray-900 dark:text-white">
+   ```
+
+4. **Keyboard navigation**
+   ```svelte
+   <div role="button" tabindex="0" on:keydown={handleKeydown}>
+   ```
+
+## Animation and Transitions
+
+### Tailwind Transitions
+
+```svelte
+<button class="transition-colors duration-200 hover:bg-blue-700">
+  Hover me
+</button>
+
+<div class="transition-all duration-300 ease-in-out transform hover:scale-105">
+  Animated card
+</div>
+```
+
+### Svelte Transitions
+
+```svelte
+<script>
+  import { fade, slide } from 'svelte/transition';
+</script>
+
+{#if visible}
+  <div transition:fade={{ duration: 200 }}>
+    Fading content
+  </div>
+{/if}
+```
+
+## Component Composition
+
+### Reusable Component Example
+
+```svelte
+<!-- IconButton.svelte -->
+<script lang="ts">
+  export let onClick = () => {};
+  export let ariaLabel = '';
+  export let className = '';
+</script>
+
+<button
+  class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 {className}"
+  on:click={onClick}
+  aria-label={ariaLabel}
+>
+  <slot />
+</button>
+```
+
+**Usage:**
+
+```svelte
+<script>
+  import IconButton from '$lib/components/IconButton/index.svelte';
+  import Add from 'carbon-icons-svelte/lib/Add.svelte';
+</script>
+
+<IconButton ariaLabel="Add item" onClick={handleAdd}>
+  <Add />
+</IconButton>
+```
+
+## Best Practices
+
+### Do's
+
+- Use Tailwind utilities for styling
+- Leverage Carbon components for complex UI patterns
+- Follow mobile-first responsive design
+- Maintain consistent spacing using Tailwind's spacing scale
+- Use semantic HTML elements
+- Ensure dark mode support for all components
+- Test components in multiple viewport sizes
+
+### Don'ts
+
+- Don't write custom CSS unless absolutely necessary
+- Don't use inline styles
+- Don't ignore accessibility requirements
+- Don't hardcode colors (use Tailwind classes)
+- Don't create duplicate components
+
+## Resources
+
+- [Tailwind CSS Documentation](https://tailwindcss.com/docs)
+- [Carbon Design System for Svelte](https://carbon-components-svelte.onrender.com/)
+- [Carbon Icons](https://carbon-icons-svelte.onrender.com/)
+- [Svelte Documentation](https://svelte.dev/docs)
+- [SvelteKit Documentation](https://kit.svelte.dev/docs)

@@ -1,0 +1,253 @@
+---
+title: Courses
+description: Understanding courses in ClassroomIO and how they organize learning content
+---
+
+## What is a Course?
+
+A course is the primary unit of learning content in ClassroomIO. It represents a structured learning experience that can contain lessons, assignments, students, and various learning materials.
+
+Courses can be either **self-paced** (students learn at their own speed) or **live classes** (scheduled sessions with instructors).
+
+## Key Properties
+
+Based on the database schema, courses have these essential properties:
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `id` | UUID | Unique identifier for the course |
+| `title` | String | Course title |
+| `slug` | String | URL-friendly identifier (unique) |
+| `description` | String | Short course description |
+| `overview` | String | Detailed course overview |
+| `type` | Enum | `SELF_PACED` or `LIVE_CLASS` |
+| `version` | Enum | `V1` (flat lessons) or `V2` (sections + lessons) |
+| `logo` | String | Course thumbnail/logo URL |
+| `banner_image` | String | Course banner image URL |
+| `cost` | Number | Course price (0 for free) |
+| `currency` | String | Currency code (e.g., "USD", "EUR") |
+| `is_published` | Boolean | Whether the course is publicly visible |
+| `is_template` | Boolean | Whether this course can be used as a template |
+| `status` | String | `ACTIVE` or `ARCHIVED` |
+| `group_id` | UUID | Reference to the group (cohort) |
+| `created_at` | Timestamp | Creation date |
+| `updated_at` | Timestamp | Last modification date |
+
+## Course Types
+
+ClassroomIO supports two distinct course delivery models:
+
+<CodeGroup>
+```typescript Self-Paced
+{
+  type: 'SELF_PACED',
+  // Students progress at their own pace
+  // Lessons can be unlocked based on completion
+  // No scheduled meeting times
+}
+```
+
+```typescript Live Class
+{
+  type: 'LIVE_CLASS',
+  // Instructor-led sessions
+  // Lessons have scheduled times (lesson_at)
+  // Can include video call URLs (call_url)
+  // Supports attendance tracking
+}
+```
+</CodeGroup>
+
+## Course Versions
+
+Courses can be structured in two ways:
+
+### V1 (Flat Structure)
+- All lessons are at the same level
+- Simple linear progression
+- Best for short courses
+
+### V2 (Sectioned Structure)
+- Lessons are grouped into sections
+- Better organization for longer courses
+- Each section can have multiple lessons
+- Sections can be ordered
+
+<Note>
+You can convert a V1 course to V2 using the `convert_course_to_v2()` database function, which automatically creates a default section and migrates all lessons.
+</Note>
+
+## Course Metadata
+
+Courses store rich metadata in a JSONB field:
+
+```typescript
+interface CourseMetadata {
+  // Course Details
+  description?: string;
+  requirements?: string;
+  goals?: string;
+  
+  // Pricing & Discounts
+  videoUrl?: string;
+  showDiscount?: boolean;
+  discount?: number;
+  paymentLink?: string;
+  
+  // Rewards & Certificates
+  reward?: {
+    show: boolean;
+    description: string;
+  };
+  certificate?: {
+    templateUrl: string;
+  };
+  
+  // Instructor Information
+  instructor?: {
+    name: string;
+    role: string;
+    coursesNo: number;
+    description: string;
+    imgUrl: string;
+  };
+  
+  // Student Reviews
+  reviews?: Array<{
+    id: number;
+    hide: boolean;
+    name: string;
+    avatar_url: string;
+    rating: number;
+    created_at: number;
+    description: string;
+  }>;
+  
+  // Feature Flags
+  grading?: boolean;
+  lessonDownload?: boolean;
+  allowNewStudent?: boolean;
+  lessonTabsOrder?: Array<{id: number; name: string}>;
+  sectionDisplay?: Record<string, boolean>;
+}
+```
+
+## Certificate Configuration
+
+Courses can issue certificates upon completion:
+
+| Property | Description |
+|----------|-------------|
+| `is_certificate_downloadable` | Enable/disable certificate downloads |
+| `certificate_theme` | Custom certificate template |
+| `metadata.certificate.templateUrl` | URL to certificate template |
+
+## Relationship to Other Concepts
+
+```mermaid
+graph TD
+    A[Organization] --> B[Group]
+    B --> C[Course]
+    C --> D[Lessons]
+    C --> E[Lesson Sections - V2 only]
+    E --> D
+    C --> F[Group Members]
+    F --> G[Students]
+    F --> H[Tutors]
+    D --> I[Exercises/Assignments]
+    D --> J[Lesson Completion]
+    I --> K[Submissions]
+```
+
+### Course Hierarchy
+
+1. **Organization** → **Group** → **Course**
+   - Each course belongs to one group
+   - Groups belong to organizations
+   - This provides data isolation between different cohorts
+
+2. **Course** → **Lessons** (or **Sections** → **Lessons** in V2)
+   - Lessons contain the actual learning content
+   - Can be ordered for sequential learning
+   - Can be locked/unlocked based on progress
+
+3. **Course** → **Group Members**
+   - Students enroll at the group level
+   - This allows the same course to be taught to multiple groups
+   - Each group maintains separate progress and submissions
+
+<Accordion title="What's the difference between group_id and organization_id?">
+Courses reference `group_id` directly, not `organization_id`. The organization is accessed through the group:
+
+```sql
+Course → Group → Organization
+```
+
+This design allows:
+- Multiple groups (cohorts) to run the same course
+- Separate enrollment and progress tracking per group
+- Flexible course sharing within an organization
+</Accordion>
+
+<Accordion title="Can courses be templates?">
+Yes! The `is_template` field allows courses to be marked as templates. Template courses can be:
+- Duplicated to create new course instances
+- Shared across groups
+- Used as starting points for new courses
+
+This is useful for:
+- Running the same course multiple times
+- Creating course variants
+- Building a library of reusable content
+</Accordion>
+
+<Accordion title="How does course pricing work?">
+Courses can be free or paid:
+
+- **Free courses**: `cost = 0`
+- **Paid courses**: Set `cost` and `currency`
+- Payment links can be added via `metadata.paymentLink`
+- Email notifications are sent when students purchase or request to join
+
+The system tracks:
+- Student payment submissions
+- Teacher notifications when students join or purchase
+- Course access based on payment status
+</Accordion>
+
+## Course Analytics
+
+Courses track several key metrics:
+
+| Metric | Description |
+|--------|-------------|
+| `total_lessons` | Count of lessons in the course |
+| `total_students` | Number of enrolled students (role_id = 3) |
+| `progress_rate` | Number of completed lessons per student |
+
+These are calculated via the `get_courses()` database function for efficient retrieval.
+
+## Course Status
+
+Courses can have different statuses:
+
+- **ACTIVE**: Course is currently running and accessible
+- **ARCHIVED**: Course is completed or no longer active
+
+<Info>
+Only `ACTIVE` courses appear in the main course listings. Archived courses are hidden but data is preserved for historical records.
+</Info>
+
+## Apps and Features
+
+Courses support various interactive features:
+
+- **Polls**: Create polls for student engagement
+- **Newsfeed**: Course announcements and updates
+- **Community Questions**: Q&A forum scoped to the course
+- **Attendance Tracking**: For live classes
+- **Comments**: Lesson-level discussions
+
+<Note>
+Some features can be enabled/disabled at the organization level via customization settings. Check with your organization admin if a feature isn't available.
+</Note>

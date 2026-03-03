@@ -1,0 +1,323 @@
+---
+title: Mail Endpoints
+description: API endpoints for sending emails
+---
+
+## Overview
+
+The Mail API allows you to send transactional emails through ClassroomIO. The API supports both Zoho and Nodemailer backends.
+
+<Warning>
+  All emails must be sent from a `@mail.classroomio.com` address. Sending from test.com addresses is blocked.
+</Warning>
+
+## Send Email
+
+Send one or more emails through the API.
+
+<Note>
+  This endpoint does not require authentication.
+</Note>
+
+```
+POST /mail/send
+```
+
+### Request Body
+
+The request body accepts an array of email objects:
+
+<ParamField body="emails" type="array" required>
+  Array of email objects to send
+  
+  <Expandable title="Email object properties">
+    <ParamField body="from" type="string">
+      Sender email address. Must include `<notify@mail.classroomio.com>`
+    </ParamField>
+    
+    <ParamField body="to" type="string" required>
+      Recipient email address (must be a valid email)
+    </ParamField>
+    
+    <ParamField body="subject" type="string" required>
+      Email subject line (minimum 1 character)
+    </ParamField>
+    
+    <ParamField body="content" type="string" required>
+      Email body content (minimum 1 character)
+    </ParamField>
+    
+    <ParamField body="replyTo" type="string">
+      Reply-to email address (must be a valid email)
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+### Response
+
+#### Success Response
+
+**Status Code**: `200 OK`
+
+```json
+{
+  "success": true,
+  "details": [
+    {
+      "success": true,
+      "messageId": "<unique-message-id>"
+    }
+  ]
+}
+```
+
+#### Error Response
+
+**Status Code**: `500 Internal Server Error`
+
+```json
+{
+  "success": false,
+  "error": "Some emails failed to send",
+  "details": [
+    {
+      "success": false,
+      "error": "Error message",
+      "details": {}
+    }
+  ]
+}
+```
+
+### Example Requests
+
+<CodeGroup>
+
+```bash cURL
+curl -X POST https://api.classroomio.com/mail/send \
+  -H "Content-Type: application/json" \
+  -d '[
+    {
+      "from": "ClassroomIO <notify@mail.classroomio.com>",
+      "to": "student@example.com",
+      "subject": "Welcome to Web Development Course",
+      "content": "<h1>Welcome!</h1><p>We are excited to have you in our course.</p>",
+      "replyTo": "instructor@example.com"
+    }
+  ]'
+```
+
+```javascript JavaScript
+const response = await fetch('https://api.classroomio.com/mail/send', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json'
+  },
+  body: JSON.stringify([
+    {
+      from: 'ClassroomIO <notify@mail.classroomio.com>',
+      to: 'student@example.com',
+      subject: 'Welcome to Web Development Course',
+      content: '<h1>Welcome!</h1><p>We are excited to have you in our course.</p>',
+      replyTo: 'instructor@example.com'
+    }
+  ])
+});
+
+const data = await response.json();
+console.log(data);
+```
+
+```python Python
+import requests
+
+data = [
+    {
+        'from': 'ClassroomIO <notify@mail.classroomio.com>',
+        'to': 'student@example.com',
+        'subject': 'Welcome to Web Development Course',
+        'content': '<h1>Welcome!</h1><p>We are excited to have you in our course.</p>',
+        'replyTo': 'instructor@example.com'
+    }
+]
+
+response = requests.post(
+    'https://api.classroomio.com/mail/send',
+    json=data
+)
+
+print(response.json())
+```
+
+</CodeGroup>
+
+### Sending Multiple Emails
+
+You can send multiple emails in a single request:
+
+<CodeGroup>
+
+```javascript JavaScript
+const emails = [
+  {
+    from: 'ClassroomIO <notify@mail.classroomio.com>',
+    to: 'student1@example.com',
+    subject: 'Course Update',
+    content: 'New lesson available!'
+  },
+  {
+    from: 'ClassroomIO <notify@mail.classroomio.com>',
+    to: 'student2@example.com',
+    subject: 'Course Update',
+    content: 'New lesson available!'
+  }
+];
+
+const response = await fetch('https://api.classroomio.com/mail/send', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(emails)
+});
+```
+
+```python Python
+emails = [
+    {
+        'from': 'ClassroomIO <notify@mail.classroomio.com>',
+        'to': 'student1@example.com',
+        'subject': 'Course Update',
+        'content': 'New lesson available!'
+    },
+    {
+        'from': 'ClassroomIO <notify@mail.classroomio.com>',
+        'to': 'student2@example.com',
+        'subject': 'Course Update',
+        'content': 'New lesson available!'
+    }
+]
+
+response = requests.post(
+    'https://api.classroomio.com/mail/send',
+    json=emails
+)
+```
+
+</CodeGroup>
+
+## Validation Rules
+
+### Email Address Restrictions
+
+1. **From Address**: Must include `<notify@mail.classroomio.com>`
+   ```json
+   {
+     "from": "YourOrg <notify@mail.classroomio.com>"
+   }
+   ```
+
+2. **Test Addresses**: Sending to `@test.*` addresses is blocked
+   ```json
+   // This will fail
+   {
+     "to": "user@test.com"
+   }
+   ```
+
+3. **Valid Email Format**: All email addresses must be valid
+
+### Content Requirements
+
+- **Subject**: Minimum 1 character
+- **Content**: Minimum 1 character
+- Supports HTML content in the `content` field
+
+## Error Handling
+
+### Invalid From Address
+
+```json
+{
+  "success": false,
+  "error": "Some emails failed to send",
+  "details": [
+    {
+      "success": false,
+      "error": "Emails must be sent from a @mail.classroomio.com address"
+    }
+  ]
+}
+```
+
+### Test Domain Blocked
+
+```json
+{
+  "success": false,
+  "error": "Some emails failed to send",
+  "details": [
+    {
+      "success": false,
+      "error": "Sending from test.com addresses is not allowed"
+    }
+  ]
+}
+```
+
+### Validation Error
+
+**Status Code**: `400 Bad Request`
+
+```json
+{
+  "success": false,
+  "error": "Validation error",
+  "details": "to: Invalid email"
+}
+```
+
+## Implementation Details
+
+The mail endpoint is implemented in `/apps/api/src/routes/mail.ts:8`:
+
+- Uses Zod schema `ZSendEmailValidation` for validation
+- Processes multiple emails concurrently using `Promise.all`
+- Supports both Zoho (if `ZOHO_TOKEN` is configured) and Nodemailer backends
+- Returns partial success if some emails fail
+
+### Type Definition
+
+The request schema is defined in `/apps/api/src/types/mail.ts:3`:
+
+```typescript
+export const ZSendEmailValidation = z.array(
+  z.object({
+    from: z.string().optional(),
+    to: z.string().email(),
+    subject: z.string().min(1),
+    content: z.string().min(1),
+    replyTo: z.string().email().optional()
+  })
+);
+```
+
+## Environment Configuration
+
+The mail service uses these environment variables:
+
+- `ZOHO_TOKEN`: Zoho API token (if using Zoho)
+- `SMTP_HOST`: SMTP server host (if using Nodemailer)
+- `SMTP_PORT`: SMTP server port
+- `SMTP_USER`: SMTP username
+- `SMTP_PASSWORD`: SMTP password
+- `SMTP_SENDER`: Default sender email
+
+## Related Endpoints
+
+<CardGroup cols={2}>
+  <Card title="API Overview" icon="book" href="/api/overview">
+    Learn about API fundamentals
+  </Card>
+  <Card title="Courses" icon="graduation-cap" href="/api/courses">
+    Manage courses and certificates
+  </Card>
+</CardGroup>

@@ -1,0 +1,222 @@
+---
+title: 'Development Setup'
+description: 'Set up your local development environment for ClassroomIO'
+icon: 'code'
+---
+
+## Prerequisites
+
+Before you begin, ensure you have the following installed on your system:
+
+- **[Node.js](https://nodejs.org/)** - Version 20.19.3 or higher
+- **[pnpm](https://pnpm.io/installation)** - Package manager
+- **[Docker](https://docs.docker.com/engine/install/)** - For running Supabase locally
+- **[Supabase CLI](https://github.com/supabase/cli)** - For local database management
+- **[Git](https://git-scm.com/)** - Version control
+
+<Note>
+  You can use [nvm](https://github.com/nvm-sh/nvm) (Node Version Manager) to install and manage Node versions easily.
+</Note>
+
+## Installation
+
+<Steps>
+  <Step title="Fork and Clone the Repository">
+    Fork the ClassroomIO repository on GitHub, then clone your fork:
+
+    ```bash
+    git clone https://github.com/YOUR_USERNAME/classroomio.git
+    cd classroomio
+    ```
+  </Step>
+
+  <Step title="Set Up Node Version">
+    If you're using nvm, set the correct Node version:
+
+    ```bash
+    nvm use
+    ```
+
+    If the version isn't installed, install it first:
+
+    ```bash
+    nvm install && nvm use
+    ```
+  </Step>
+
+  <Step title="Install Dependencies">
+    Install all project dependencies using pnpm:
+
+    ```bash
+    pnpm i
+    ```
+  </Step>
+
+  <Step title="Set Up Environment Variables">
+    Create `.env` files in both `apps/dashboard` and `apps/api` directories:
+
+    ```bash
+    # In apps/dashboard
+    cp apps/dashboard/.env.example apps/dashboard/.env
+
+    # In apps/api
+    cp apps/api/.env.example apps/api/.env
+    ```
+
+    <Warning>
+      Don't worry about populating the Supabase variables yet - we'll get those in the next step.
+    </Warning>
+  </Step>
+
+  <Step title="Start Supabase">
+    Ensure Docker is running, then start the local Supabase instance:
+
+    ```bash
+    supabase start
+    ```
+
+    You should see output like this:
+
+    ```bash
+    supabase local development setup is running.
+
+         API URL: http://127.0.0.1:54321
+    GraphQL URL: http://127.0.0.1:54321/graphql/v1
+          DB URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+      Studio URL: http://127.0.0.1:54323
+    Inbucket URL: http://127.0.0.1:54324
+      JWT secret: super-secret-jwt-token-with-at-least-32-characters-long
+        anon key: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+    service_role key: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+    ```
+  </Step>
+
+  <Step title="Configure Supabase Environment Variables">
+    Add the Supabase environment variables to `apps/dashboard/.env`:
+
+    ```env
+    PUBLIC_SUPABASE_URL=<API URL>
+    PUBLIC_SUPABASE_ANON_KEY=<anon key>
+    PRIVATE_SUPABASE_SERVICE_ROLE=<service_role key>
+    ```
+
+    Use the values from the `supabase start` output.
+  </Step>
+</Steps>
+
+## Running the Development Server
+
+### Run All Projects
+
+To start all projects simultaneously in development mode:
+
+```bash
+pnpm dev
+```
+
+This will start all applications:
+
+- **classroomio-com** (landing page): [http://localhost:5174](http://localhost:5174)
+- **api** (backend services): [http://localhost:3002](http://localhost:3002)
+- **dashboard** (main LMS): [http://localhost:5173](http://localhost:5173)
+- **docs** (documentation): [http://localhost:3000](http://localhost:3000)
+
+### Run Specific Projects
+
+If you only want to work on a specific application:
+
+<CodeGroup>
+```bash Dashboard
+pnpm dev --filter=@cio/dashboard
+```
+
+```bash API
+pnpm dev --filter=@cio/api
+```
+
+```bash Landing Page
+pnpm dev --filter=@cio/classroomio-com
+```
+
+```bash Documentation
+pnpm dev --filter=@cio/docs
+```
+</CodeGroup>
+
+## Other Useful Commands
+
+```bash Build all projects
+pnpm build
+```
+
+```bash Run linter
+pnpm lint
+```
+
+```bash Format code
+pnpm format
+```
+
+```bash Clean all dependencies and build artifacts
+pnpm clean
+```
+
+```bash Start production build
+pnpm start
+```
+
+## Testing Your Setup
+
+<Steps>
+  <Step title="Access the Dashboard">
+    Navigate to [http://localhost:5173/login](http://localhost:5173/login)
+  </Step>
+
+  <Step title="Login with Demo Account">
+    Use these credentials:
+    - **Email:** `admin@test.com`
+    - **Password:** `123456`
+  </Step>
+
+  <Step title="Explore Supabase Studio">
+    Open the Supabase Studio URL (from the `supabase start` output) to view and manage your local database.
+  </Step>
+</Steps>
+
+<Tip>
+  To learn more about demo accounts and testing, visit the [demo accounts guide](https://classroomio.com/docs/contributor-guides/demo-accounts).
+</Tip>
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Supabase won't start">
+    Make sure Docker is running and you have enough disk space. Try stopping all containers and restarting:
+    
+    ```bash
+    supabase stop
+    supabase start
+    ```
+  </Accordion>
+
+  <Accordion title="Port conflicts">
+    If you get port conflict errors, check if other services are using the default ports (5173, 3002, 5174, 3000, 54321-54324). Stop those services or configure different ports in your project.
+  </Accordion>
+
+  <Accordion title="Dependencies won't install">
+    Clear your pnpm cache and try again:
+    
+    ```bash
+    pnpm clean:pnpm
+    pnpm i
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Next Steps
+
+Now that your development environment is set up, learn about the project structure:
+
+<Card title="Project Structure" icon="folder-tree" href="/contributing/project-structure">
+  Understand how the ClassroomIO codebase is organized
+</Card>

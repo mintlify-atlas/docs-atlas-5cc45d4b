@@ -1,0 +1,460 @@
+---
+title: Testing
+description: Testing setup, writing tests, and running test suites in ClassroomIO.
+---
+
+## Overview
+
+ClassroomIO uses a comprehensive testing strategy with Jest for unit tests and Cypress for end-to-end testing. This guide covers the test setup, how to write tests, and how to run them.
+
+## Testing Stack
+
+### Unit Testing
+
+- **Jest** - JavaScript testing framework
+- **@testing-library/svelte** - Testing utilities for Svelte components
+- **ts-jest** - TypeScript support for Jest
+- **svelte-jester** - Svelte preprocessor for Jest
+- **babel-jest** - Babel transformer for Jest
+
+### End-to-End Testing
+
+- **Cypress** - E2E testing framework
+
+## Jest Configuration
+
+### Configuration File
+
+The Jest configuration is located at `apps/dashboard/jest.config.ts`:
+
+```typescript
+import type { Config } from 'jest';
+
+const config: Config = {};
+
+export default config;
+
+module.exports = {
+  preset: 'ts-jest',
+  testEnvironment: 'node',
+  transform: {
+    '^.+\\.svelte$': 'svelte-jester',
+    '^.+\\.ts$': 'ts-jest',
+    '\\.[jt]sx?$': 'babel-jest'
+  }
+};
+```
+
+### Key Configuration Options
+
+- **preset**: `ts-jest` - Enables TypeScript support
+- **testEnvironment**: `node` - Uses Node.js environment
+- **transform**: Defines how different file types are processed
+  - `.svelte` files use `svelte-jester`
+  - `.ts` files use `ts-jest`
+  - `.js/.jsx/.tsx` files use `babel-jest`
+
+## Cypress Configuration
+
+The Cypress configuration is located at the root: `cypress.config.js`
+
+```javascript
+module.exports = {
+  projectId: '56i2dj',
+  defaultCommandTimeout: 300000,
+  e2e: {
+    setupNodeEvents(on, config) {
+      // implement node event listeners here
+    }
+  }
+};
+```
+
+### Configuration Options
+
+- **projectId**: Unique identifier for the project
+- **defaultCommandTimeout**: 5 minutes (300000ms) for commands
+- **e2e**: End-to-end testing configuration
+
+## Writing Unit Tests
+
+### Test File Location
+
+Test files should be placed alongside the code they test with the `.spec.ts` or `.spec.js` extension:
+
+```
+apps/dashboard/src/lib/utils/functions/
+├── date.ts
+├── date.spec.ts          # Test file
+├── formatYoutubeVideo.ts
+└── formatYoutubeVideo.spec.ts
+```
+
+### Basic Test Structure
+
+```typescript
+import { functionToTest } from './yourModule';
+
+describe('functionToTest', () => {
+  test('should return expected output for given input', () => {
+    const input = 'test';
+    const expectedOutput = 'expected';
+    
+    const result = functionToTest(input);
+    
+    expect(result).toBe(expectedOutput);
+  });
+});
+```
+
+### Real Example: Date Utility Tests
+
+From `apps/dashboard/src/lib/utils/functions/date.spec.ts`:
+
+```typescript
+import { calDateDiff, getGreeting } from './date';
+
+describe('calDateDiff', () => {
+  test('should return the correct time difference when the input date is in the past', () => {
+    const inputDate = new Date('2022-01-01');
+    const expectedOutput = '2 years ago';
+
+    const result = calDateDiff(inputDate);
+
+    expect(result).toBe(expectedOutput);
+  });
+
+  test('should return the correct time difference when the input date is a number', () => {
+    const inputDate = new Date(1640995200000); // January 1, 2022
+    const expectedOutput = '2 years ago';
+
+    const result = calDateDiff(inputDate);
+
+    expect(result).toBe(expectedOutput);
+  });
+});
+
+describe('getGreeting', () => {
+  test("should return 'Good Morning' when the current time is before 12pm", () => {
+    jest.useFakeTimers().setSystemTime(new Date('2023-12-10T00:21:01.691Z'));
+    expect(getGreeting()).toBe('Good Morning');
+  });
+  
+  test("should return 'Good Afternoon' when the current time is after 12pm", () => {
+    jest.useFakeTimers().setSystemTime(new Date('2023-12-10T14:21:01.691Z'));
+    expect(getGreeting()).toBe('Good Afternoon');
+  });
+  
+  test("should return 'Good Evening' when the current time is after 6pm", () => {
+    jest.useFakeTimers().setSystemTime(new Date('2023-12-10T19:21:01.691Z'));
+    expect(getGreeting()).toBe('Good Evening');
+  });
+});
+```
+
+### Testing with Mocked Time
+
+Use Jest's fake timers to test time-dependent code:
+
+```typescript
+test('should handle time-based logic', () => {
+  jest.useFakeTimers().setSystemTime(new Date('2024-01-01T12:00:00Z'));
+  
+  const result = yourTimeBasedFunction();
+  
+  expect(result).toBe('expected value');
+  
+  jest.useRealTimers(); // Clean up
+});
+```
+
+### Testing Svelte Components
+
+```typescript
+import { render, fireEvent } from '@testing-library/svelte';
+import YourComponent from './YourComponent.svelte';
+
+describe('YourComponent', () => {
+  test('should render with correct props', () => {
+    const { getByText } = render(YourComponent, {
+      props: {
+        title: 'Test Title'
+      }
+    });
+    
+    expect(getByText('Test Title')).toBeInTheDocument();
+  });
+  
+  test('should handle click events', async () => {
+    const { getByRole } = render(YourComponent);
+    const button = getByRole('button');
+    
+    await fireEvent.click(button);
+    
+    // Assert expected behavior
+  });
+});
+```
+
+## Common Test Patterns
+
+### Testing Utility Functions
+
+```typescript
+import { generateSlug } from './generateSlug';
+
+describe('generateSlug', () => {
+  test('should convert string to slug format', () => {
+    expect(generateSlug('Hello World')).toBe('hello-world');
+  });
+  
+  test('should handle special characters', () => {
+    expect(generateSlug('Test@#$%')).toBe('test');
+  });
+  
+  test('should handle empty string', () => {
+    expect(generateSlug('')).toBe('');
+  });
+});
+```
+
+### Testing Async Functions
+
+```typescript
+import { fetchUserData } from './api';
+
+describe('fetchUserData', () => {
+  test('should fetch and return user data', async () => {
+    const userId = '123';
+    
+    const result = await fetchUserData(userId);
+    
+    expect(result).toHaveProperty('id', userId);
+    expect(result).toHaveProperty('name');
+  });
+  
+  test('should handle errors', async () => {
+    await expect(fetchUserData('invalid')).rejects.toThrow();
+  });
+});
+```
+
+### Testing with Mocks
+
+```typescript
+import { someFunction } from './module';
+import * as api from './api';
+
+jest.mock('./api');
+
+describe('someFunction', () => {
+  test('should call API with correct parameters', () => {
+    const mockFetch = jest.spyOn(api, 'fetchData').mockResolvedValue({ data: 'test' });
+    
+    someFunction('param');
+    
+    expect(mockFetch).toHaveBeenCalledWith('param');
+  });
+});
+```
+
+## Running Tests
+
+### Unit Tests (Jest)
+
+```bash
+# Run all tests
+pnpm test
+
+# Run tests in watch mode
+pnpm test:watch
+
+# Run tests for specific app
+cd apps/dashboard
+pnpm test
+
+# Run tests with coverage
+pnpm test -- --coverage
+```
+
+### E2E Tests (Cypress)
+
+```bash
+# Run Cypress tests in headless mode
+pnpm ci
+
+# Or from root
+pnpm run ci
+
+# Open Cypress interactive test runner (if configured)
+npx cypress open
+```
+
+### Package.json Scripts
+
+**Root package.json:**
+
+```json
+{
+  "scripts": {
+    "ci": "cypress run"
+  }
+}
+```
+
+**Dashboard package.json:**
+
+```json
+{
+  "scripts": {
+    "test": "jest",
+    "test:watch": "pnpm run test --watch",
+    "ci": "cp .env.example .env && vite build && vite preview"
+  }
+}
+```
+
+## Test Coverage
+
+### Generating Coverage Reports
+
+```bash
+cd apps/dashboard
+pnpm test -- --coverage
+```
+
+This generates a coverage report in the `coverage/` directory.
+
+### Coverage Thresholds
+
+Consider adding coverage thresholds to your Jest config:
+
+```javascript
+module.exports = {
+  // ... other config
+  coverageThreshold: {
+    global: {
+      branches: 70,
+      functions: 70,
+      lines: 70,
+      statements: 70
+    }
+  }
+};
+```
+
+## Best Practices
+
+### Do's
+
+- Write tests for all utility functions
+- Test edge cases and error conditions
+- Use descriptive test names that explain the expected behavior
+- Keep tests simple and focused on one thing
+- Mock external dependencies
+- Use `beforeEach` and `afterEach` for setup and cleanup
+- Test user interactions in component tests
+- Maintain high test coverage for critical code paths
+
+### Don'ts
+
+- Don't test implementation details
+- Don't write tests that depend on other tests
+- Don't skip tests (unless temporarily during development)
+- Don't test third-party libraries
+- Don't ignore failing tests
+
+## Example Test Files
+
+Existing test files you can reference:
+
+```
+apps/dashboard/src/lib/utils/functions/
+├── IsSubmissionEarly.spec.js
+├── course.spec.ts
+├── date.spec.ts
+├── formatYoutubeVideo.spec.ts
+├── genUniqueId.spec.js
+├── generateSlug.spec.js
+├── generateUUID.spec.ts
+├── getCurrencyFormatter.spec.ts
+└── isObject.spec.ts
+```
+
+## Continuous Integration
+
+### CI Pipeline
+
+Tests should run automatically in your CI pipeline:
+
+```yaml
+# Example GitHub Actions workflow
+name: Tests
+
+on: [push, pull_request]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v2
+      - uses: actions/setup-node@v2
+        with:
+          node-version: '20'
+      - run: npm install
+      - run: npm test
+      - run: npm run ci
+```
+
+## Debugging Tests
+
+### Debug in VS Code
+
+Add a launch configuration to `.vscode/launch.json`:
+
+```json
+{
+  "type": "node",
+  "request": "launch",
+  "name": "Jest Debug",
+  "program": "${workspaceFolder}/node_modules/.bin/jest",
+  "args": ["--runInBand"],
+  "console": "integratedTerminal",
+  "internalConsoleOptions": "neverOpen"
+}
+```
+
+### Debug Individual Tests
+
+```typescript
+// Use .only to run a single test
+test.only('should debug this specific test', () => {
+  // Your test
+});
+```
+
+## Troubleshooting
+
+### Common Issues
+
+**Tests fail with module import errors:**
+- Check your Jest transform configuration
+- Ensure all dependencies are installed
+- Verify TypeScript configuration
+
+**Svelte components not rendering:**
+- Make sure `svelte-jester` is installed
+- Check that `.svelte` files are in the transform config
+
+**Timeout errors in tests:**
+- Increase the timeout: `jest.setTimeout(10000)`
+- Check for unresolved promises
+- Verify async operations are properly awaited
+
+## Resources
+
+- [Jest Documentation](https://jestjs.io/docs/getting-started)
+- [Testing Library - Svelte](https://testing-library.com/docs/svelte-testing-library/intro)
+- [Cypress Documentation](https://docs.cypress.io/)
+- [ts-jest Documentation](https://kulshekhar.github.io/ts-jest/)
+- [Svelte Testing Handbook](https://github.com/davipon/svelte-component-test-recipes)

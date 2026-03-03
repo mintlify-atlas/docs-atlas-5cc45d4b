@@ -1,0 +1,478 @@
+---
+title: Installation Guide
+description: Step-by-step instructions for installing and running ClassroomIO
+---
+
+## Quick Start
+
+This guide covers both local development setup and production deployment of ClassroomIO.
+
+## Local Development Setup
+
+<Steps>
+  <Step title="Clone the Repository">
+    Fork and clone the ClassroomIO repository:
+    
+    <CodeGroup>
+      ```bash SSH
+      git clone git@github.com:YOUR-USERNAME/classroomio.git
+      cd classroomio
+      ```
+      
+      ```bash HTTPS
+      git clone https://github.com/YOUR-USERNAME/classroomio.git
+      cd classroomio
+      ```
+    </CodeGroup>
+    
+    <Note>
+      Replace `YOUR-USERNAME` with your GitHub username if you've forked the repo.
+    </Note>
+  </Step>
+
+  <Step title="Set Up Node.js Version">
+    ClassroomIO requires Node.js version 20.19.3 or higher. If you have nvm installed:
+    
+    ```bash
+    nvm install
+    nvm use
+    ```
+    
+    This will automatically use the version specified in the `.nvmrc` file.
+    
+    Verify your Node.js version:
+    
+    ```bash
+    node --version
+    ```
+  </Step>
+
+  <Step title="Install Dependencies">
+    Install all dependencies using pnpm:
+    
+    <CodeGroup>
+      ```bash pnpm
+      pnpm install
+      ```
+      
+      ```bash npm
+      npm install
+      ```
+      
+      ```bash yarn
+      yarn install
+      ```
+    </CodeGroup>
+    
+    <Note>
+      pnpm is recommended for best compatibility with the monorepo structure.
+    </Note>
+  </Step>
+
+  <Step title="Start Supabase Locally">
+    Ensure Docker is running, then start Supabase:
+    
+    ```bash
+    supabase start
+    ```
+    
+    This will output important connection details:
+    
+    ```bash
+    API URL: http://127.0.0.1:54321
+    GraphQL URL: http://127.0.0.1:54321/graphql/v1
+    DB URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+    Studio URL: http://127.0.0.1:54323
+    Inbucket URL: http://127.0.0.1:54324
+    JWT secret: super-secret-jwt-token-with-at-least-32-characters-long
+    anon key: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+    service_role key: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+    ```
+    
+    Save these values for the next step.
+    
+    <Tip>
+      Access Supabase Studio at http://127.0.0.1:54323 to view and manage your database.
+    </Tip>
+  </Step>
+
+  <Step title="Configure Environment Variables">
+    Set up environment variables for both the dashboard and API:
+    
+    **For Dashboard** (`apps/dashboard/.env`):
+    
+    ```bash
+    cd apps/dashboard
+    cp .env.example .env
+    ```
+    
+    Edit `.env` with your Supabase credentials:
+    
+    ```env
+    # Supabase Configuration
+    PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
+    PUBLIC_SUPABASE_ANON_KEY=<your-anon-key>
+    PRIVATE_SUPABASE_SERVICE_ROLE=<your-service-role-key>
+    
+    # Self-hosting Flag
+    PUBLIC_IS_SELFHOSTED=true
+    
+    # Optional: Server URL for video/PDF features
+    PUBLIC_SERVER_URL=http://localhost:3002
+    
+    # Optional: OpenAI for AI features
+    OPENAI_API_KEY=
+    
+    # Optional: Unsplash for images
+    UNSPLASH_API_KEY=
+    
+    # Domain Configuration
+    PRIVATE_APP_HOST=localhost
+    PRIVATE_APP_SUBDOMAINS=app
+    ```
+    
+    **For API** (`apps/api/.env`):
+    
+    ```bash
+    cd ../api
+    cp .env.example .env
+    ```
+    
+    Edit `.env` with required variables:
+    
+    ```env
+    # Supabase Configuration
+    PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
+    PUBLIC_SUPABASE_ANON_KEY=<your-anon-key>
+    PRIVATE_SUPABASE_SERVICE_ROLE=<your-service-role-key>
+    
+    # Optional: Email Configuration
+    SMTP_HOST=
+    SMTP_USER=
+    SMTP_PASSWORD=
+    SMTP_PORT=
+    
+    # Optional: Cloudflare for video uploads
+    CLOUDFLARE_ACCESS_KEY=
+    CLOUDFLARE_SECRET_ACCESS_KEY=
+    CLOUDFLARE_ACCOUNT_ID=
+    CLOUDFLARE_BUCKET_DOMAIN=
+    ```
+    
+    Return to the project root:
+    
+    ```bash
+    cd ../..
+    ```
+  </Step>
+
+  <Step title="Start All Services">
+    Run all applications in development mode:
+    
+    <CodeGroup>
+      ```bash pnpm
+      pnpm dev
+      ```
+      
+      ```bash npm
+      npm run dev
+      ```
+      
+      ```bash yarn
+      yarn dev
+      ```
+    </CodeGroup>
+    
+    This will start:
+    - **Dashboard**: http://localhost:5173
+    - **API**: http://localhost:3002
+    - **Landing Page**: http://localhost:5174
+    - **Documentation**: http://localhost:3000
+  </Step>
+
+  <Step title="Access the Dashboard">
+    Visit http://localhost:5173/login and use the demo credentials:
+    
+    - **Email**: `admin@test.com`
+    - **Password**: `123456`
+    
+    <Tip>
+      Learn more about demo accounts in the [contributor documentation](https://classroomio.com/docs/contributor-guides/demo-accounts).
+    </Tip>
+  </Step>
+</Steps>
+
+### Running Individual Services
+
+To run specific applications:
+
+<CodeGroup>
+  ```bash Dashboard Only
+  pnpm dev --filter=@cio/dashboard
+  ```
+  
+  ```bash API Only
+  pnpm dev --filter=@cio/api
+  ```
+  
+  ```bash Landing Page Only
+  pnpm dev --filter=@cio/classroomio-com
+  ```
+  
+  ```bash Documentation Only
+  pnpm dev --filter=@cio/docs
+  ```
+</CodeGroup>
+
+## Production Deployment
+
+### Option 1: Docker Deployment
+
+<Steps>
+  <Step title="Build Docker Images">
+    ClassroomIO provides Dockerfiles for both the dashboard and API.
+    
+    **Build Dashboard Image**:
+    
+    ```bash
+    docker build -f docker/Dockerfile.dashboard -t classroomio-dashboard .
+    ```
+    
+    **Build API Image**:
+    
+    ```bash
+    docker build -f docker/Dockerfile.api -t classroomio-api .
+    ```
+  </Step>
+
+  <Step title="Set Up Production Supabase">
+    Create a Supabase project:
+    
+    1. Sign up at [supabase.com](https://supabase.com)
+    2. Create a new project
+    3. Save your project URL and keys from Settings → API
+    4. Run migrations:
+    
+    ```bash
+    export PROJECT_ID=your-project-ref
+    pnpm supabase:push
+    ```
+  </Step>
+
+  <Step title="Configure Production Environment">
+    Create environment files with production values:
+    
+    **Dashboard environment variables**:
+    
+    ```env
+    PUBLIC_SUPABASE_URL=https://your-project.supabase.co
+    PUBLIC_SUPABASE_ANON_KEY=your-production-anon-key
+    PRIVATE_SUPABASE_SERVICE_ROLE=your-production-service-role
+    PUBLIC_IS_SELFHOSTED=true
+    PUBLIC_SERVER_URL=https://your-api-domain.com
+    PRIVATE_APP_HOST=yourdomain.com
+    PRIVATE_APP_SUBDOMAINS=app
+    ```
+    
+    **API environment variables**:
+    
+    ```env
+    PUBLIC_SUPABASE_URL=https://your-project.supabase.co
+    PUBLIC_SUPABASE_ANON_KEY=your-production-anon-key
+    PRIVATE_SUPABASE_SERVICE_ROLE=your-production-service-role
+    SMTP_HOST=your-smtp-host
+    SMTP_USER=your-smtp-user
+    SMTP_PASSWORD=your-smtp-password
+    SMTP_PORT=587
+    ```
+  </Step>
+
+  <Step title="Run Docker Containers">
+    **Run Dashboard**:
+    
+    ```bash
+    docker run -d \
+      --name classroomio-dashboard \
+      -p 3082:3082 \
+      --env-file apps/dashboard/.env.production \
+      classroomio-dashboard
+    ```
+    
+    **Run API**:
+    
+    ```bash
+    docker run -d \
+      --name classroomio-api \
+      -p 3081:3081 \
+      --env-file apps/api/.env.production \
+      classroomio-api
+    ```
+  </Step>
+
+  <Step title="Set Up Reverse Proxy">
+    Configure a reverse proxy (nginx, Caddy, or Traefik) to:
+    
+    - Serve HTTPS with SSL certificates
+    - Route traffic to dashboard (port 3082) and API (port 3081)
+    - Handle domain routing
+    
+    Example nginx configuration:
+    
+    ```nginx
+    server {
+      listen 443 ssl;
+      server_name app.yourdomain.com;
+      
+      location / {
+        proxy_pass http://localhost:3082;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+      }
+    }
+    
+    server {
+      listen 443 ssl;
+      server_name api.yourdomain.com;
+      
+      location / {
+        proxy_pass http://localhost:3081;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+      }
+    }
+    ```
+  </Step>
+</Steps>
+
+### Option 2: Manual Node.js Deployment
+
+<Steps>
+  <Step title="Build the Applications">
+    ```bash
+    # Build all applications
+    pnpm build
+    
+    # Or build specific apps
+    pnpm build --filter=@cio/dashboard
+    pnpm build --filter=@cio/api
+    ```
+  </Step>
+
+  <Step title="Start Production Servers">
+    <CodeGroup>
+      ```bash Both Services
+      pnpm start
+      ```
+      
+      ```bash Dashboard Only
+      pnpm dashboard:start
+      ```
+      
+      ```bash API Only
+      pnpm api:start
+      ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Use Process Manager">
+    Use PM2 or similar to keep services running:
+    
+    ```bash
+    # Install PM2
+    npm install -g pm2
+    
+    # Start services
+    pm2 start "pnpm dashboard:start" --name classroomio-dashboard
+    pm2 start "pnpm api:start" --name classroomio-api
+    
+    # Save configuration
+    pm2 save
+    pm2 startup
+    ```
+  </Step>
+</Steps>
+
+## Gitpod Quick Start
+
+For a fully configured cloud development environment:
+
+[![Open in Gitpod](https://gitpod.io/button/open-in-gitpod.svg)](https://gitpod.io/#https://github.com/classroomio/classroomio)
+
+Gitpod provides a pre-configured workspace with all dependencies installed.
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Supabase connection errors">
+    Ensure Docker is running and Supabase is started:
+    
+    ```bash
+    docker ps
+    supabase status
+    ```
+    
+    If Supabase isn't running:
+    
+    ```bash
+    supabase start
+    ```
+  </Accordion>
+
+  <Accordion title="Port already in use">
+    Check if another process is using the required ports:
+    
+    ```bash
+    # Check port 5173 (dashboard)
+    lsof -i :5173
+    
+    # Check port 3002 (api)
+    lsof -i :3002
+    ```
+    
+    Kill the process or change the port in your configuration.
+  </Accordion>
+
+  <Accordion title="Build fails with out of memory">
+    Increase Node.js memory limit:
+    
+    ```bash
+    export NODE_OPTIONS="--max-old-space-size=4096"
+    pnpm build
+    ```
+  </Accordion>
+
+  <Accordion title="pnpm command not found">
+    Install pnpm globally:
+    
+    ```bash
+    npm install -g pnpm
+    ```
+    
+    Or enable corepack:
+    
+    ```bash
+    corepack enable
+    corepack prepare pnpm@latest --activate
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Configure Services" icon="gear" href="/self-hosting/requirements#required-services">
+    Set up optional services like OpenAI, email, and storage
+  </Card>
+  
+  <Card title="Create Your First Course" icon="book" href="/getting-started">
+    Start building courses and inviting students
+  </Card>
+  
+  <Card title="Customize Your Instance" icon="palette" href="/customization">
+    Brand your ClassroomIO instance
+  </Card>
+  
+  <Card title="Join Community" icon="users" href="https://dub.sh/ciodiscord">
+    Get help and share experiences with other self-hosters
+  </Card>
+</CardGroup>
