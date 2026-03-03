@@ -1,0 +1,177 @@
+{
+  "projectType": "saas",
+  "projectName": "ClassroomIO",
+  "projectDescription": "An open-source learning management system for bootcamps, educators, and businesses to manage training programs",
+  "theme": "maple",
+  "primaryColor": "#7C3AED",
+  "lightColor": "#A78BFA",
+  "darkColor": "#5B21B6",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "concepts/organizations",
+              "concepts/courses",
+              "concepts/lessons",
+              "concepts/assignments",
+              "concepts/students"
+            ]
+          },
+          {
+            "group": "Features",
+            "pages": [
+              "features/course-management",
+              "features/ai-integration",
+              "features/multi-teacher",
+              "features/student-dashboard",
+              "features/community-forum",
+              "features/certificates",
+              "features/analytics",
+              "features/custom-domain"
+            ]
+          },
+          {
+            "group": "How-To Guides",
+            "pages": [
+              "guides/create-course",
+              "guides/create-lessons",
+              "guides/invite-students",
+              "guides/create-assignments",
+              "guides/grade-assignments",
+              "guides/generate-certificates",
+              "guides/setup-organization",
+              "guides/invite-teachers",
+              "guides/customize-branding",
+              "guides/track-attendance"
+            ]
+          },
+          {
+            "group": "Integrations",
+            "pages": [
+              "integrations/openai",
+              "integrations/unsplash",
+              "integrations/cloudflare",
+              "integrations/email-smtp",
+              "integrations/payment-providers"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Self-Hosting",
+        "groups": [
+          {
+            "group": "Getting Started",
+            "pages": [
+              "self-hosting/overview",
+              "self-hosting/requirements",
+              "self-hosting/installation"
+            ]
+          },
+          {
+            "group": "Deployment",
+            "pages": [
+              "self-hosting/docker",
+              "self-hosting/environment-variables",
+              "self-hosting/supabase-setup",
+              "self-hosting/custom-domain"
+            ]
+          },
+          {
+            "group": "Operations",
+            "pages": [
+              "self-hosting/backup-restore",
+              "self-hosting/updates",
+              "self-hosting/troubleshooting"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": [
+              "api/overview",
+              "api/authentication"
+            ]
+          },
+          {
+            "group": "Endpoints",
+            "pages": [
+              "api/courses",
+              "api/lessons",
+              "api/mail",
+              "api/presign",
+              "api/katex"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Contributing",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "contributing/overview",
+              "contributing/development-setup",
+              "contributing/project-structure"
+            ]
+          },
+          {
+            "group": "Development",
+            "pages": [
+              "contributing/local-development",
+              "contributing/supabase-setup",
+              "contributing/gitpod",
+              "contributing/demo-accounts"
+            ]
+          },
+          {
+            "group": "Guidelines",
+            "pages": [
+              "contributing/code-standards",
+              "contributing/translations",
+              "contributing/design-system",
+              "contributing/testing"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Advanced Course Management",
+    "Multi-Teacher Management",
+    "AI-Powered Course Creation",
+    "Community Forum",
+    "Live Quizzes",
+    "Student Dashboard",
+    "Certificate Generation",
+    "Analytics & Reporting",
+    "Custom Branding",
+    "Self-Hosting Support"
+  ],
+  "publicApiSurface": [
+    "POST /course/clone",
+    "POST /course/lesson",
+    "GET /course/katex",
+    "POST /course/presign",
+    "POST /mail",
+    "Supabase Database API",
+    "RPC Functions"
+  ]
+}
