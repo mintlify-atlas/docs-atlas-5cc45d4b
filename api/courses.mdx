@@ -5,9 +5,140 @@ description: API endpoints for course management and downloads
 
 ## Overview
 
-The Course API provides endpoints for downloading course certificates and course content as PDF files.
+The Course API provides endpoints for cloning courses, downloading course certificates, and downloading course content as PDF files.
 
 ## Endpoints
+
+### Clone Course
+
+Clone an existing course to create a duplicate with a new title and slug.
+
+<Warning>
+  This endpoint requires authentication via Bearer token.
+</Warning>
+
+```
+POST /course/clone
+```
+
+#### Request Headers
+
+<ParamField header="Authorization" type="string" required>
+  Bearer token for authentication (Supabase JWT)
+</ParamField>
+
+#### Request Body
+
+<ParamField body="id" type="string" required>
+  The ID of the course to clone
+</ParamField>
+
+<ParamField body="title" type="string" required>
+  Title for the cloned course
+</ParamField>
+
+<ParamField body="description" type="string">
+  Description for the cloned course
+</ParamField>
+
+<ParamField body="slug" type="string" required>
+  Unique slug for the cloned course URL
+</ParamField>
+
+<ParamField body="organizationId" type="string" required>
+  ID of the organization where the course will be cloned
+</ParamField>
+
+#### Response
+
+<ResponseField name="success" type="boolean">
+  Indicates whether the cloning was successful
+</ResponseField>
+
+<ResponseField name="course" type="object">
+  The newly created course object
+  
+  <Expandable title="Course object properties">
+    <ResponseField name="id" type="string">
+      Unique identifier for the cloned course
+    </ResponseField>
+    
+    <ResponseField name="title" type="string">
+      Title of the cloned course
+    </ResponseField>
+    
+    <ResponseField name="slug" type="string">
+      URL slug for the cloned course
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+#### Example
+
+<CodeGroup>
+
+```bash cURL
+curl -X POST https://api.classroomio.com/course/clone \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_JWT_TOKEN" \
+  -d '{
+    "id": "abc123",
+    "title": "Web Development Fundamentals - Copy",
+    "description": "A duplicate of the original course",
+    "slug": "web-dev-fundamentals-copy",
+    "organizationId": "org456"
+  }'
+```
+
+```javascript JavaScript
+const response = await fetch('https://api.classroomio.com/course/clone', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+    'Authorization': `Bearer ${token}`
+  },
+  body: JSON.stringify({
+    id: 'abc123',
+    title: 'Web Development Fundamentals - Copy',
+    description: 'A duplicate of the original course',
+    slug: 'web-dev-fundamentals-copy',
+    organizationId: 'org456'
+  })
+});
+
+const data = await response.json();
+console.log('Cloned course:', data.course);
+```
+
+```python Python
+import requests
+
+headers = {
+    'Content-Type': 'application/json',
+    'Authorization': f'Bearer {token}'
+}
+
+data = {
+    'id': 'abc123',
+    'title': 'Web Development Fundamentals - Copy',
+    'description': 'A duplicate of the original course',
+    'slug': 'web-dev-fundamentals-copy',
+    'organizationId': 'org456'
+}
+
+response = requests.post(
+    'https://api.classroomio.com/course/clone',
+    headers=headers,
+    json=data
+)
+
+result = response.json()
+print('Cloned course:', result['course'])
+```
+
+</CodeGroup>
+
+---
 
 ### Download Certificate
 
